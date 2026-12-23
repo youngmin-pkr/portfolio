@@ -74,6 +74,7 @@ UI/UX 웹디자이너 취업용 포트폴리오. GitHub Pages로 공개하고 �
 
 - 컨셉: 英 = Bloom(아이디어를 피운다, 살구색 꽃), 珉 = Polish(다듬는다, 비취 옥돌). 한자는 珉(玟 아님). 슬로건 "피어나는 감각, 다듬어진 디자인"은 미확정
 - 색·글꼴 토큰은 `bloom/css/style.css`의 `:root`. 글꼴은 IBM Plex Sans KR / Noto Serif KR / IBM Plex Mono
+- 인트로는 `bloom/js/intro.js`(WebGL, 라이브러리 없음): 물 위의 도트 꽃 + 아래 큰 이름, 커서가 지나가면 물결. 이름은 `#intro`의 `data-name`(`latin` / `hanja`), 색은 `--intro-*` 변수로 바꾼다. 이름 표기와 색 조합은 미확정
 - `bloom/index.html` 한 파일에 메인 + 케이스 스터디(`#case-moodi`, `#case-dongheng`), 해시로 전환. 스크립트는 `bloom/js/main.js`
 - 케이스 스터디는 Bloom(문제 → 니즈 → 아이디어) / Polish(설계 결정 → 개선 전후 → 배운 점) 틀
 - 프로젝트 순서는 혼자 한 것(MOODI)을 앞에, 팀 프로젝트는 뒤에
