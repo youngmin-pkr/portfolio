@@ -1,4 +1,5 @@
-// 인트로: 물 위에 뜬 도트 꽃과 큰 이름. 커서가 지나가면 물결이 인다
+// 인트로: 꽃잎이 한 장씩 피며 로딩을 표시하고(0→100), 다 핀 꽃이 그대로 첫 화면으로 이어진다
+// - 꽃은 커서 쪽으로 기울고 빛도 따라온다. 커서가 지나가면 물결이 인다
 // - 물결은 작은 격자(CPU)에서 계산하고, 그리기는 WebGL 한 장으로 끝낸다
 // - 색은 CSS 변수(--intro-*), 이름은 #intro의 data-name(latin | hanja)에서 읽는다
 // - WebGL이 없으면 CSS로 만든 이름(.intro__name)이 그대로 보인다
@@ -16,10 +17,9 @@
   const VERT = 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }';
   const FRAG = `
 precision highp float;
-uniform vec2 uSize; uniform float uDpr, uCell, uFlower, uOpen, uBend; uniform vec2 uCenter;
+uniform vec2 uSize; uniform float uDpr, uCell, uFlower, uBend, uSink; uniform vec2 uCenter;
 uniform sampler2D uWave, uName, uBloom;
 uniform vec3 uBg, uLight, uText, uP0, uP1, uP2, uP3, uP4, uCore;
-float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 // 4×4 디더: 색 두 개가 체크무늬로 섞이게 한다
 float bayer2(vec2 p){ p = mod(floor(p), 2.); return mod(3. * p.x + 2. * p.y - 4. * p.x * p.y + 4., 4.); }
 float bayer4(vec2 p){ return (4. * bayer2(p) + bayer2(floor(p / 2.)) + .5) / 16.; }
@@ -32,22 +32,15 @@ void main(){
   float shine = w.x * .55 + w.y * .85;
   vec3 c = mix(uBg, uLight, clamp(shine * 1.5, 0., .55));
   c *= 1. + min(shine, 0.) * .45;
-  float name = texture2D(uName, q / uSize).a;
+  float name = texture2D(uName, (q - vec2(0., uSink)) / uSize).a;   // uSink: 이름이 아래에서 올라온다
   c = mix(c, uText * (1. + min(shine, 0.) * .2), name);
   // 꽃: 칸 하나 = 도트 하나. 물결에는 살짝만 흔들린다
   vec2 id = floor((px + w.xy * 12. - uCenter) / uCell);
   vec2 rel = (id + .5) * uCell / uFlower;
-  float r = length(rel) * 2., seed = hash(id);
-  // 떠오르는 동안 퍼지는 점선 고리
-  float ring = uOpen * 1.9, cell = 2. * uCell / uFlower;
-  if (uOpen < 1. && (abs(r - ring) < cell * .5 || abs(r - ring * .55) < cell * .5) && seed > .25) c = mix(c, uP2, smoothstep(1., .6, uOpen));
   vec4 b = texture2D(uBloom, rel + .5);
-  float up = smoothstep(0., .5, uOpen * 1.7 - r * .7);    // 가운데부터 도트가 하나씩 떠오른다
-  if (max(abs(rel.x), abs(rel.y)) < .5 && b.a > .5 && seed * .98 < up) {
+  if (max(abs(rel.x), abs(rel.y)) < .5 && b.a > .5) {
     float d4 = bayer4(id), t = clamp(b.r / b.a + shine * .35, 0., .999);
-    vec3 col = ramp(floor(t * 4. + d4));
-    if (b.g / b.a > .5) col = t < d4 * .8 ? uP1 : uCore;
-    c = mix(uP2, col, smoothstep(.45, .85, uOpen + (seed - .5) * .3));
+    c = b.g / b.a > .5 ? (t < d4 * .8 ? uP1 : uCore) : ramp(floor(t * 4. + d4));
   }
   gl_FragColor = vec4(c, 1.);
 }`;
@@ -111,24 +104,33 @@ void main(){
   }
 
   /* ---------- 꽃: 명암(R)과 꽃술(G)만 작은 캔버스에 그린다 ---------- */
-  const S = 128;                                    // 꽃 한 변의 도트 수(레이아웃에서 맞춤)
+  const S = 160, FULL = 128;                        // 캔버스 한 변의 도트 수, 다 핀 꽃의 지름(기울 여유를 둔다)
   const art = Object.assign(document.createElement('canvas'), { width: S, height: S });
   const a = art.getContext('2d');
-  const LAYERS = [ // 꽃잎 수, 길이, 너비, 돌린 각도, 밝기
-    [17, 63, 9, 0, -.04], [17, 55, 9, .185, .03], [15, 46, 8.5, .05, .02], [13, 37, 8, .3, .06], [11, 28, 7, .1, .02], [8, 19, 6, .35, -.04],
+  const LAYERS = [ // 꽃잎 수, 길이, 너비, 돌린 각도, 밝기, 높이(기울 때 밀리는 양), 피기 시작·끝(로딩 0~1)
+    [17, 63, 9, 0, -.04, 0, 0, .56], [17, 55, 9, .185, .03, 3, .46, .68], [15, 46, 8.5, .05, .02, 6, .58, .76],
+    [13, 37, 8, .3, .06, 9, .66, .82], [11, 28, 7, .1, .02, 12, .74, .87], [8, 19, 6, .35, -.04, 14, .8, .9],
   ];
   const tone = x => `rgb(${Math.round(255 * Math.max(0, Math.min(1, x)))},0,0)`;
-  function drawBloom(open, sway) {
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const ease = v => v * v * (3 - 2 * v);
+  // load: 로딩 0~1, size: 꽃 크기, tx·ty: 기울기(-1~1), lx·ly: 빛의 방향
+  function drawBloom(load, size, sway, tx, ty, lx, ly) {
     a.clearRect(0, 0, S, S);
-    a.save(); a.translate(S / 2, S / 2); a.rotate(sway);
-    LAYERS.forEach(([n, len, wid, turn, lift], l) => {
-      const t = Math.max(0, Math.min(1, open * 1.5 - l * .08));
-      const e = .35 + .65 * (1 - Math.pow(1 - t, 3));
+    a.save(); a.translate(S / 2 - tx * 3, S / 2 - ty * 3); a.scale(size, size);
+    const tilt = Math.hypot(tx, ty), dir = Math.atan2(ty, tx);
+    LAYERS.forEach(([n, len, wid, turn, lift, z, from, to]) => {
+      a.save();
+      a.translate(tx * z, ty * z);
+      a.rotate(dir); a.scale(1 - .14 * Math.min(1, tilt), 1); a.rotate(-dir + sway);
       for (let i = 0; i < n; i++) {
-        const ang = turn + i / n * Math.PI * 2 - (1 - e) * .8;
-        const lit = .16 * Math.cos(ang + sway - 1.1) + lift + ((i * 7 + l * 3) % 5 - 2) * .035;   // 오른쪽 위에서 비추는 빛
-        const L = len * (1 - ((i * 5 + l) % 3) * .035);
-        a.save(); a.rotate(ang); a.scale(e, e);
+        const t = clamp((load - from - (to - from) * i / n) / .1);
+        if (!t) continue;
+        const e = 1 + 1.9 * Math.pow(t - 1, 3) + .9 * Math.pow(t - 1, 2);      // 살짝 넘쳤다가 돌아온다
+        const ang = turn + i / n * Math.PI * 2, sx = Math.sin(ang + sway), sy = -Math.cos(ang + sway);
+        const lit = .2 * (sx * lx + sy * ly) + lift + ((i * 7 + len) % 5 - 2) * .035;
+        const L = len * (1 - ((i * 5 + z) % 3) * .035) * (1 - .24 * (sx * tx + sy * ty));   // 커서 쪽 꽃잎은 짧아 보인다
+        a.save(); a.rotate(ang - (1 - t) * .5); a.scale(e, e);
         const side = a.createLinearGradient(-wid, 0, wid, 0), g = a.createLinearGradient(0, 0, 0, -L);
         g.addColorStop(.25, tone(.02 + lit * .3)); g.addColorStop(.62, tone(.42 + lit)); g.addColorStop(.9, tone(.74 + lit)); g.addColorStop(1, tone(.86 + lit));
         a.beginPath(); a.moveTo(0, 0);
@@ -142,7 +144,9 @@ void main(){
         a.lineWidth = 1; a.strokeStyle = 'rgba(0,0,0,.45)'; a.stroke();   // 꽃잎 사이 경계
         a.restore();
       }
+      a.restore();
     });
+    a.translate(tx * 15, ty * 15);
     const g = a.createRadialGradient(1.5, -1.5, 0, 0, 0, 8);
     g.addColorStop(0, 'rgb(255,255,0)'); g.addColorStop(.6, 'rgb(200,255,0)'); g.addColorStop(1, 'rgb(60,255,0)');
     a.fillStyle = g; a.beginPath(); a.arc(0, 0, 8, 0, 7); a.fill();
@@ -151,7 +155,7 @@ void main(){
   }
 
   /* ---------- 배치 ---------- */
-  let center = [0, 0], flower = 0;
+  let center = [0, 0], flower = 0, sinkMax = 0, dprNow = 1;
   function layout() {
     W = intro.clientWidth; H = intro.clientHeight;
     if (!W || !H) return;                           // 케이스 스터디를 보는 중
@@ -192,32 +196,60 @@ void main(){
     // 꽃: 위 메뉴 글자와 이름 사이. 이름에 살짝 걸치게
     const wide = kind.chars.length > 1 && W >= 760;
     const room = wide ? H - 100 : top - 72;
-    const cell = Math.max(2, Math.round(Math.min(room * (wide ? .92 : 1.02), W * (W < 760 ? .98 : .6)) / S * dpr) / dpr);
-    flower = cell * S;
-    center = [W / 2, 56 + room * (wide ? .48 : .5)].map(v => Math.round(v * dpr) / dpr);
+    const cell = Math.max(2, Math.round(Math.min(room * (wide ? .92 : 1.02), W * (W < 760 ? .98 : .6)) / FULL * dpr) / dpr);
+    flower = cell * S; dprNow = dpr; sinkMax = H - top + 24;
+    center = [W / 2, 56 + room * (wide ? .48 : .5)];
     const css = getComputedStyle(intro);
     const rgb = v => { const n = parseInt(css.getPropertyValue(v).trim().slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255].map(c => c / 255); };
     for (const [n, v] of [['uBg', 'bg'], ['uLight', 'light'], ['uText', 'text'], ['uP0', 'p0'], ['uP1', 'p1'], ['uP2', 'p2'], ['uP3', 'p3'], ['uP4', 'p4'], ['uCore', 'core']]) gl.uniform3fv(u(n), rgb('--intro-' + v));
     gl.uniform2f(u('uSize'), W, H); gl.uniform1f(u('uDpr'), dpr);
-    gl.uniform1f(u('uBend'), W < 760 ? 16 : 34); gl.uniform1f(u('uCell'), cell); gl.uniform1f(u('uFlower'), flower); gl.uniform2f(u('uCenter'), ...center);
+    gl.uniform1f(u('uBend'), W < 760 ? 16 : 34); gl.uniform1f(u('uCell'), cell); gl.uniform1f(u('uFlower'), flower);
     draw();
   }
 
   /* ---------- 움직임 ---------- */
-  let open = still.matches ? 1 : 0, start = 0, last = 0, rest = 0, nextDrop = 0, raf = 0, seen = true;
-  const uOpen = u('uOpen');
-  function draw() { uploadWave(); gl.uniform1f(uOpen, open); drawBloom(open, still.matches ? 0 : Math.sin(last / 2600) * .05); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  const count = intro.querySelector('.intro__load');
+  const LOAD = 2600, ENTER = 1100;                  // 꽃잎이 다 피는 시간, 첫 화면으로 넘어가는 시간(ms)
+  let load = 0, enter = 0, ready = false, last = 0, rest = 0, nextDrop = 0, raf = 0, seen = true;
+  const pull = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, on: false };             // 커서를 따라가는 용수철
+  const uCenter = u('uCenter'), uSink = u('uSink');
+  // 이미 본 뒤거나, 다른 위치로 바로 들어왔거나, 움직임 줄이기면 로딩을 건너뛴다
+  let visited = false;
+  try { visited = sessionStorage.getItem('intro') === '1'; } catch {}
+  if (still.matches || visited || (location.hash && location.hash !== '#intro')) finish();
+  function finish() {
+    load = enter = 1; intro.classList.add('is-in');
+    try { sessionStorage.setItem('intro', '1'); } catch {}
+  }
+
+  function draw() {
+    const e = ease(enter), snap = v => Math.round(v * dprNow) / dprNow;
+    uploadWave();
+    gl.uniform2f(uCenter, snap(center[0]), snap(H * .46 + (center[1] - H * .46) * e));
+    gl.uniform1f(uSink, (1 - ease(clamp(enter * 1.25 - .25))) * sinkMax);
+    const lx = .7 + (pull.x * 1.3 - .7) * Math.min(1, Math.hypot(pull.x, pull.y) * 2), ly = -.7 + (pull.y * 1.3 + .7) * Math.min(1, Math.hypot(pull.x, pull.y) * 2);
+    drawBloom(load, .56 + .44 * e, still.matches ? 0 : Math.sin(last / 2600) * .05, pull.x, pull.y, lx, ly);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
   function frame(t) {
     raf = 0;
     if (!seen || still.matches || document.hidden || !W) return;
-    if (!start) { start = t; last = t; nextDrop = t + 500; }
-    rest = Math.min(rest + t - last, 50); last = t;
+    const dt = Math.min(t - last, 50); last = t;
+    rest = Math.min(rest + dt, 50);
     while (rest >= 16) { step(); rest -= 16; }
-    open = Math.min(1, (t - start) / 2400);
-    if (t > nextDrop) {                             // 가만히 있어도 꽃에서 물결이 번진다
-      drop(center[0], center[1], 7, open < 1 ? .9 : .55);
-      nextDrop = t + (open < 1 ? 800 : 4200);
-    }
+    if (load < 1) {
+      load = Math.min(ready ? 1 : .9, load + dt / LOAD);       // 글꼴을 다 받을 때까지는 90에서 기다린다
+      count.textContent = String(Math.round(load * 100)).padStart(3, '0');
+      if (load === 1) { drop(W / 2, H * .46, 9, 2.4); intro.classList.add('is-in'); nextDrop = t + 2600; }
+    } else if (enter < 1) {
+      enter = Math.min(1, enter + dt / ENTER);
+      if (enter === 1) finish();
+    } else if (t > nextDrop) { drop(center[0], center[1], 7, .55); nextDrop = t + 4200; }   // 가만히 있어도 물결이 번진다
+    // 커서가 없으면 천천히 고개를 돌린다
+    const gx = pull.on ? pull.tx : Math.sin(t / 2300) * .28, gy = pull.on ? pull.ty : Math.cos(t / 3100) * .2;
+    const k = dt / 1000;
+    pull.vx += ((gx * enter - pull.x) * 70 - pull.vx * 11) * k; pull.vy += ((gy * enter - pull.y) * 70 - pull.vy * 11) * k;
+    pull.x += pull.vx * k; pull.y += pull.vy * k;
     draw();
     raf = requestAnimationFrame(frame);
   }
@@ -232,18 +264,22 @@ void main(){
       for (let i = 1; i <= n; i++) drop(from[0] + (x - from[0]) * i / n, from[1] + (y - from[1]) * i / n, 3.6, Math.min(.17, .03 + d * .004));
     } else if (e.type === 'pointerdown') drop(x, y, 5, .9);
     from = [x, y];
+    // 화면 가운데에서 멀수록 더 기울되, 1을 넘지 않게
+    const dx = (x - center[0]) / Math.min(W * .4, 460), dy = (y - center[1]) / Math.min(H * .5, 460), d = Math.max(1, Math.hypot(dx, dy));
+    pull.tx = dx / d; pull.ty = dy / d; pull.on = true;
   }
   intro.addEventListener('pointermove', stir, { passive: true });
   intro.addEventListener('pointerdown', stir, { passive: true });
-  intro.addEventListener('pointerleave', () => { from = null; });
+  for (const type of ['pointerleave', 'pointercancel']) intro.addEventListener(type, () => { from = null; pull.on = false; });
 
   new ResizeObserver(layout).observe(intro);
   addEventListener('introchange', layout);
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) play(); }).observe(intro);
   document.addEventListener('visibilitychange', play);
-  still.addEventListener('change', () => { open = 1; layout(); play(); });
+  still.addEventListener('change', () => { finish(); layout(); play(); });
 
-  Promise.all([document.fonts.load(NAMES.latin.font, 'YOUNGMIN'), document.fonts.load(NAMES.hanja.font, '英珉')]).catch(() => {}).then(() => {
-    layout(); intro.classList.add('is-live'); play();
-  });
+  layout(); intro.classList.add('is-live'); play();
+  const fonts = Promise.all([document.fonts.load(NAMES.latin.font, 'YOUNGMIN'), document.fonts.load(NAMES.hanja.font, '英珉')]).catch(() => {});
+  Promise.race([fonts, new Promise(r => setTimeout(r, 4000))]).then(() => { ready = true; layout(); });
+  fonts.then(layout);
 })();
