@@ -143,13 +143,34 @@ html:not(.js) .intro__text[data-text="name"] { opacity: 1; visibility: visible; 
 .card h3 { margin: 8px 0; font-size: 24px; letter-spacing: -.02em; }
 .card p { margin: 0; color: var(--ink-2); }
 
-.projects { display: grid; gap: 32px; }
-.project { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 32px; align-items: center; }
-.project__thumb { aspect-ratio: 4 / 3; border-radius: var(--radius); background: var(--jade-soft); display: grid; place-items: center; color: var(--muted); }
-.project__body h3 { margin: 6px 0 20px; font-size: 28px; letter-spacing: -.02em; }
-.bp { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
-.bp > div { border-top: 1px solid var(--line); padding-top: 12px; }
-.bp p { margin: 6px 0 0; color: var(--ink-2); }
+.projects { display: grid; gap: 72px; }
+.project { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 40px; align-items: center; }
+.project__thumb { border-radius: var(--radius); background: var(--jade-soft); padding: 32px; transition: background .2s; }
+.project:hover .project__thumb { background: var(--bloom-soft); }
+.project__body h3 { margin: 6px 0 20px; font-size: 28px; line-height: 1.35; letter-spacing: -.02em; }
+.project__facts { margin: 20px 0 0; font-size: 15px; color: var(--muted); }
+.project__link::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); } /* 카드 전체를 누를 수 있게 */
+.project__link:hover { transform: none; }
+.project__link:focus-visible { outline: none; }
+.project__link:focus-visible::after { outline: 2px solid var(--ink); outline-offset: 8px; }
+
+/* 핵심 화면 3개 (카드 썸네일 · 케이스 스터디 첫 화면) */
+.phones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: center; }
+.phones .ph { padding: 8px; font-size: 13px; background: #fff; border: 1px solid var(--line); }
+.phones .ph:nth-child(2) { transform: translateY(-12px); }
+
+/* 문제 → 해결 요약 */
+.ps { display: grid; gap: 20px; }
+.ps__item { border-left: 3px solid var(--line); padding-left: 16px; }
+.ps__item--bloom { border-color: var(--bloom); }
+.ps__item--jade { border-color: var(--jade); }
+.ps__item :is(h2, h4) { margin: 0; font-size: 16px; }
+.ps__item .mono { margin-left: 4px; font-size: 12px; font-weight: 400; }
+.ps__item--bloom :is(h2, h4) { color: var(--bloom-label); }
+.ps__item--jade :is(h2, h4) { color: var(--jade-deep); }
+.ps__item p { margin: 4px 0 0; color: var(--ink-2); }
+.ps--case { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; margin-top: 16px; }
+.ps--case p { font-size: 17px; }
 
 .site-footer { border-top: 1px solid var(--line); min-height: 72px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; font-size: 12px; color: var(--muted); }
 
@@ -180,15 +201,17 @@ html:not(.js) .intro__text[data-text="name"] { opacity: 1; visibility: visible; 
 .work .ph { margin-bottom: 12px; }
 
 /* ===== 케이스 스터디 ===== */
-.case { max-width: calc(1120px + var(--pad) * 2); display: flex; flex-direction: column; gap: 24px; padding-block: 24px 96px; }
+.case { scroll-margin-top: 120px; max-width: calc(1120px + var(--pad) * 2); display: flex; flex-direction: column; gap: 24px; padding-block: 24px 96px; }
 .case[hidden] { display: none; }
 .back { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; font-weight: 500; }
-.case__title { margin: 0; font-size: clamp(30px, 4.4vw, 56px); line-height: 1.25; letter-spacing: -.035em; outline: none; }
+.case__hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+.case__intro { display: flex; flex-direction: column; gap: 20px; }
+.case__hero .phones { padding: 32px; border-radius: var(--radius); background: var(--jade-soft); }
+.case__title { margin: 0; font-size: clamp(30px, 3.6vw, 46px); line-height: 1.25; letter-spacing: -.035em; outline: none; }
 .case__lead { margin: 0; max-width: 720px; font-size: 18px; color: var(--ink-2); }
-.ph--wide { aspect-ratio: 16 / 9; }
 .ph--round { width: 120px; aspect-ratio: 1; border-radius: 50%; }
 .ph--phone { aspect-ratio: 9 / 16; }
-.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin: 0; }
+.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin: 0; }
 .meta > div { border-top: 1px solid var(--line); padding-top: 12px; }
 .meta dt { font-size: 13px; color: var(--muted); }
 .meta dd { margin: 4px 0 0; font-weight: 500; }
@@ -237,6 +260,11 @@ html:not(.js) .intro__text[data-text="name"] { opacity: 1; visibility: visible; 
   .card { flex-direction: column; padding: 28px; }
   .profile { grid-template-columns: minmax(0, 1fr); }
   .profile__photo { max-width: 240px; }
+  .projects { gap: 56px; }
+  .project { gap: 24px; }
+  .project__thumb, .case__hero .phones { padding: 28px 16px 16px; }
+  .phones { gap: 8px; }
+  .case__hero { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .stage__head { padding: 24px; gap: 16px; }
   .feature { grid-template-columns: minmax(0, 1fr); }
   .feature .ph { width: 200px; justify-self: center; }
