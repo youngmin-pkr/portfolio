@@ -44,30 +44,18 @@ img, svg { display: block; max-width: 100%; }
 .label { font-size: 12px; color: var(--muted); }
 .label--bloom { color: var(--bloom-label); }
 .label--jade { color: var(--jade-deep); }
-.t-bloom { color: var(--bloom-text); }
-.t-jade { color: var(--jade-deep); }
-
-/* ===== 꽃 · 옥돌 그림 ===== */
-.defs { position: absolute; }
-.flower, .stone { overflow: visible; width: 100%; height: auto; }
-.vein { fill: none; stroke: #fff; stroke-opacity: .45; stroke-width: 2; stroke-linecap: round; }
-.flower__core { fill: var(--bg); }
-.stamen { stroke: #4E379C; stroke-width: 2; stroke-linecap: round; }
-.petal { filter: drop-shadow(0 6px 10px rgba(140, 20, 70, .16)); }
-.grain { fill: none; stroke: #fff; stroke-opacity: .34; stroke-width: 9; stroke-linecap: round; }
-.grain--thin { stroke-width: 3; stroke-opacity: .28; }
-.rim { fill: none; stroke: #04392A; stroke-opacity: .2; stroke-width: 22; }
-.gloss { fill: none; stroke: #fff; stroke-opacity: .85; stroke-width: 14; stroke-linecap: round; }
-.gloss-dot { fill: #fff; fill-opacity: .85; }
-.hanja { font-family: var(--font-serif); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
-.hanja--ink { fill: var(--ink); font-size: 108px; }
-.hanja--carve { fill: var(--jade-ink); font-size: 210px; }
-.hanja--carve-light { fill: #fff; fill-opacity: .6; font-size: 210px; }
-.shine { transform: translateX(-340px); }
 
 /* ===== 00 인트로 (그리기는 js/intro.js) ===== */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.intro { position: relative; height: 100svh; min-height: 480px; overflow: hidden; background: var(--intro-bg); color: var(--intro-text); }
+/* 인트로는 80svh 동안 화면에 붙어 있고, 그동안 js가 점을 키워 --bg로 채운다(--out 0→1)
+   본문은 인트로 위에 겹쳐 있다가 거의 다 채워질 때 떠오른다. --out이 없으면 겹치지 않는다 */
+.intro-track { height: 180svh; margin-bottom: -100svh; background: color-mix(in srgb, var(--bg) calc(var(--out, 0) * 100%), var(--intro-bg)); }
+.intro-track.is-flat { height: auto; margin-bottom: 0; }
+main { position: relative; z-index: 1; background: var(--bg); }
+.site-header, main { opacity: calc((var(--out, 1) - .72) / .28); }
+.is-intro .site-header, .is-intro main { pointer-events: none; }
+#home { padding-top: 56px; }
+.intro { position: sticky; top: 0; height: 100svh; min-height: 480px; overflow: hidden; background: var(--intro-bg); color: var(--intro-text); }
 .intro__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; }
 .is-live .intro__canvas { opacity: 1; }
 .intro__name { position: absolute; left: 0; right: 0; bottom: 48px; margin: 0; padding-inline: 2.8vw; line-height: 1; font-weight: 300; }
@@ -83,7 +71,8 @@ img, svg { display: block; max-width: 100%; }
 .is-live:not(.is-in) .intro__row { opacity: 0; }
 .intro__load { display: none; position: absolute; left: 0; right: 0; bottom: 15%; margin: 0; text-align: center; font-size: 15px; transition: opacity .3s; }
 .is-live .intro__load { display: block; color: var(--intro-accent); }
-.is-in .intro__load { opacity: 0; }
+.intro.is-in .intro__load { opacity: 0; }
+.intro__row > *, .intro__load { opacity: calc(1 - var(--out, 0) * 4); }
 .intro__row a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; text-decoration: none; }
 
 /* ===== 헤더 ===== */
@@ -98,22 +87,7 @@ img, svg { display: block; max-width: 100%; }
 .nav__links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; text-decoration: none; font-weight: 500; }
 .nav__links a:hover { color: var(--jade-deep); }
 
-/* ===== 01 히어로 ===== */
-.hero { display: flex; flex-wrap: wrap; align-items: center; gap: 48px; padding-block: 56px 96px; scroll-margin-top: 84px; }
-.hero__text { flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
-.hero__title { margin: 0; font-size: clamp(42px, 5.2vw, 72px); line-height: 1.2; font-weight: 700; letter-spacing: -.04em; }
-.hero__lead { margin: 0; max-width: 520px; font-size: 18px; line-height: 1.75; color: var(--ink-2); }
-.hero__art { flex: 0 1 520px; min-width: 0; width: 100%; position: relative; aspect-ratio: 1; }
-.touch { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
-.touch--stone { width: 74%; right: 0; bottom: 6%; }
-.touch--flower { width: 62%; left: 0; top: 0; }
-.touch:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
-.hero__hint { position: absolute; bottom: -8px; left: 0; right: 0; margin: 0; text-align: center; font-size: 12px; color: var(--muted); }
-.touch--flower .petal { transform-origin: 0 0; }
-.touch--flower.is-play .petal { animation: open 1.1s var(--ease) both; animation-delay: calc(var(--i) * 90ms); }
-.touch--stone.is-play .shine { animation: shine 1.2s ease-in-out; }
-@keyframes open { from { transform: rotate(-40deg) scale(.15); } to { transform: none; } }
-@keyframes shine { from { transform: translateX(-340px); } to { transform: translateX(340px); } }
+/* ===== 버튼 ===== */
 .btns { display: flex; flex-wrap: wrap; gap: 12px; }
 .btn { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 28px; border-radius: 999px; font-size: 16px; font-weight: 600; text-decoration: none; transition: transform .2s var(--ease); }
 .btn:hover { transform: translateY(-2px); }
@@ -123,6 +97,8 @@ img, svg { display: block; max-width: 100%; }
 /* ===== 섹션 공통 ===== */
 .section { padding-block: 0 104px; display: flex; flex-direction: column; gap: 32px; scroll-margin-top: 96px; }
 .section__title { margin: -18px 0 0; font-size: clamp(28px, 3vw, 36px); letter-spacing: -.03em; }
+
+.section__lead { margin: -12px 0 0; max-width: 640px; font-size: 18px; line-height: 1.75; color: var(--ink-2); }
 
 .duo-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
 .card { border-radius: var(--radius); padding: 40px; display: flex; gap: 28px; align-items: flex-start; }
@@ -244,8 +220,6 @@ img, svg { display: block; max-width: 100%; }
   .brand__text { display: none; }
   .nav__links { gap: 0; }
   .nav__links a { padding: 0 8px; font-size: 14px; }
-  .hero__art { flex-basis: 100%; }
-  .hero { scroll-margin-top: 64px; }
   .section { scroll-margin-top: 80px; }
   .card { flex-direction: column; padding: 28px; }
   .profile { grid-template-columns: minmax(0, 1fr); }
@@ -264,5 +238,6 @@ img, svg { display: block; max-width: 100%; }
 /* ===== 움직임 줄이기: 최종 상태로 바로 ===== */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .intro-track { height: auto; margin-bottom: 0; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

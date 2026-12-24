@@ -1,13 +1,4 @@
-// 1) 히어로의 英·珉 클릭 반응
-document.querySelectorAll('.touch').forEach(btn => {
-  btn.addEventListener('click', () => {
-    btn.classList.remove('is-play');
-    void btn.offsetWidth;                                // 애니메이션 다시 시작
-    btn.classList.add('is-play');
-  });
-});
-
-// 2) 해시로 메인 ↔ 케이스 스터디 전환
+// 해시로 메인 ↔ 케이스 스터디 전환
 (() => {
   const home = [document.getElementById('mainPage'), document.getElementById('home')];
   const cases = [...document.querySelectorAll('.case')];

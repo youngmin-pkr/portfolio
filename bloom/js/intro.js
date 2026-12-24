@@ -1,13 +1,16 @@
 // 인트로: 꽃잎이 말린 듯한 덩어리를 한 가지 색 점의 밀도(디더)로만 그린다
 // - 가운데부터 결이 한 겹씩 풀리며 로딩을 표시하고(000→100), 그대로 첫 화면으로 이어진다
 // - 덩어리는 커서 쪽으로 기울고 커서 아래가 부풀어 오른다. 커서가 지나간 자리는 보라로 물들었다가 빠진다
+// - 스크롤하면 점들이 가운데부터 자라 화면을 본문 배경색으로 채우고, 그대로 다음 화면이 된다
 // - 색은 CSS 변수(--intro-*), 이름은 #intro의 data-name(latin | hanja)에서 읽는다
 // - WebGL이 없으면 CSS로 만든 이름(.intro__name)이 그대로 보인다
 (() => {
   const intro = document.getElementById('intro');
   const canvas = intro.querySelector('.intro__canvas');
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
-  if (!gl) return;
+  const track = intro.parentElement;
+  const root = document.documentElement;
+  if (!gl) { track.classList.add('is-flat'); root.style.removeProperty('--out'); return; }
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const NAMES = {
     latin: { chars: ['YOUNGMIN'], font: "300 100px 'IBM Plex Sans KR'" },
@@ -76,9 +79,9 @@ void main(){
   const VERT = 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }';
   const FRAG = `
 precision highp float;
-uniform vec2 uSize, uCenter, uCursor; uniform float uDpr, uCell, uBox, uBend, uSink, uInvert, uNear;
+uniform vec2 uSize, uCenter, uCursor; uniform float uDpr, uCell, uBox, uBend, uSink, uInvert, uNear, uOut;
 uniform sampler2D uWave, uName, uBloom;
-uniform vec3 uBg, uDot, uText, uAccent;
+uniform vec3 uBg, uDot, uText, uAccent, uPage;
 float b2(vec2 p){ p = mod(floor(p), 2.); return mod(3. * p.x + 2. * p.y - 4. * p.x * p.y + 4., 4.); }
 float b8(vec2 p){ return (16. * b2(p) + 4. * b2(floor(p / 2.)) + b2(floor(p / 4.)) + .5) / 64.; }
 void main(){
@@ -114,6 +117,14 @@ void main(){
   }
   float aa = .7 / (cell * uDpr), d = length(f) - size;
   c = mix(c, tint > b8(id.yx + 3.) ? uAccent : uDot, on * alpha * (1. - smoothstep(-aa, aa, d)));
+  // 다음 화면으로: 칸마다 원이 자라 서로 붙으면서 본문 배경색이 된다
+  if (uOut > 0.) {
+    vec2 mid = uCenter + (big + .5) * uCell;
+    float far = length(mid - uCenter) / length(max(uCenter, uSize - uCenter));
+    float grow = clamp((uOut * 2.1 - far * .8 - b8(big) * .3) , 0., 1.);
+    float r = grow * .8, soft = .7 / (uCell * uDpr);
+    c = mix(c, uPage, step(.001, grow) * (1. - smoothstep(r - soft, r + soft, length((px - mid) / uCell))));
+  }
   gl_FragColor = vec4(c, 1.);
 }`;
 
@@ -243,20 +254,20 @@ void main(){
       gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, n, n);
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
     }
-    const css = getComputedStyle(intro), get = v => css.getPropertyValue('--intro-' + v).trim(), u = screenProg.u;
+    const css = getComputedStyle(intro), get = v => css.getPropertyValue('--' + v).trim(), u = screenProg.u;
     const rgb = v => { const c = parseInt(get(v).slice(1), 16); return [c >> 16 & 255, c >> 8 & 255, c & 255].map(c => c / 255); };
     gl.useProgram(screenProg.p);
-    gl.uniform3fv(u.uBg, rgb('bg')); gl.uniform3fv(u.uDot, rgb('dot')); gl.uniform3fv(u.uAccent, rgb('accent')); gl.uniform3fv(u.uText, rgb('text'));
-    gl.uniform1f(u.uInvert, +get('invert') || 0);
+    gl.uniform3fv(u.uBg, rgb('intro-bg')); gl.uniform3fv(u.uDot, rgb('intro-dot')); gl.uniform3fv(u.uAccent, rgb('intro-accent')); gl.uniform3fv(u.uPage, rgb('bg')); gl.uniform3fv(u.uText, rgb('intro-text'));
+    gl.uniform1f(u.uInvert, +get('intro-invert') || 0);
     gl.uniform2f(u.uSize, W, H); gl.uniform1f(u.uDpr, dpr); gl.uniform1f(u.uCell, cell);
-    gl.uniform1f(u.uBox, box); gl.uniform1f(u.uBend, small ? 14 : 26);
+    gl.uniform1f(u.uBend, small ? 14 : 26);
     draw();
   }
 
   /* ---------- 그리기 ---------- */
   const count = intro.querySelector('.intro__load');
   const LOAD = 2800, ENTER = 1200;                  // 꽃잎이 다 피는 시간, 첫 화면으로 넘어가는 시간(ms)
-  let load = 0, enter = 0, ready = false, last = 0, rest = 0, nextDrop = 0, raf = 0, seen = true;
+  let load = 0, enter = 0, ready = false, last = 0, rest = 0, nextDrop = 0, raf = 0, seen = true, out = 0;
   const pull = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, px: 0, py: 0, cx: 0, cy: 0, near: 0, on: false };   // 커서를 따라가는 용수철
   function finish() {
     load = enter = 1; intro.classList.add('is-in');
@@ -265,9 +276,20 @@ void main(){
   // 이미 본 뒤거나, 다른 위치로 바로 들어왔거나, 움직임 줄이기면 로딩을 건너뛴다
   let visited = false;
   try { visited = sessionStorage.getItem('intro') === '1'; } catch {}
-  if (still.matches || visited || (location.hash && location.hash !== '#intro')) finish();
+  if (still.matches || visited || (location.hash && location.hash !== '#top')) finish();
 
   function attrib(loc, size, stride, offset) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, offset); }
+  // 스크롤이 전환 구간을 얼마나 지났는지(0~1). 본문이 올라오기 전에 다 채운다
+  function leaving() {
+    const span = track.offsetHeight - H;
+    if (!track.offsetHeight) return 1;              // 케이스 스터디를 보는 중
+    return span > 1 ? clamp(-track.getBoundingClientRect().top / span / .8) : 0;
+  }
+  function setOut(v) {
+    out = still.matches ? 0 : v;
+    if (still.matches) root.style.removeProperty('--out'); else root.style.setProperty('--out', out.toFixed(3));
+    root.classList.toggle('is-intro', !still.matches && out < .8);
+  }
   function draw() {
     const e = ease(enter), snap = v => Math.round(v * dpr) / dpr;
     uploadWave();
@@ -279,7 +301,7 @@ void main(){
     attrib(f.at.aDir, 3, 0, 0);
     gl.uniform1f(f.u.uLoad, load); gl.uniform1f(f.u.uTime, still.matches ? 0 : last / 1000);
     gl.uniform1f(f.u.uSize, (.5 + .5 * e) * SCALE);
-    gl.uniform2f(f.u.uTurn, pull.x * .55 - .25, pull.y * .5 + .3);
+    gl.uniform2f(f.u.uTurn, pull.x * .55 - .25 + out * .5, pull.y * .5 + .3 - out * .35);
     gl.uniform2f(f.u.uPush, pull.px, pull.py); gl.uniform1f(f.u.uPushOn, pull.near * e);
     gl.uniform3f(f.u.uLight, 1.3 + pull.x * 1.6, 1.4 - pull.y * 1.6, 1.15);
     gl.drawElements(gl.TRIANGLES, index.length, gl.UNSIGNED_SHORT, 0);
@@ -290,6 +312,7 @@ void main(){
     gl.useProgram(s.p); gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf); attrib(s.at.a, 2, 0, 0);
     gl.uniform2f(s.u.uCenter, snap(center[0]), snap(H * .46 + (center[1] - H * .46) * e));
     gl.uniform2f(s.u.uCursor, pull.cx, pull.cy); gl.uniform1f(s.u.uNear, pull.near * e);
+    gl.uniform1f(s.u.uOut, out); gl.uniform1f(s.u.uBox, box * (1 + .45 * out * out));     // 다가오듯 커진다
     gl.uniform1f(s.u.uSink, (1 - ease(clamp(enter * 1.25 - .25))) * sinkMax);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
@@ -312,6 +335,8 @@ void main(){
     const gx = pull.on ? pull.tx : Math.sin(t / 2600) * .35, gy = pull.on ? pull.ty : Math.cos(t / 3400) * .25;
     pull.vx += ((gx * enter - pull.x) * 60 - pull.vx * 11) * k; pull.vy += ((gy * enter - pull.y) * 60 - pull.vy * 11) * k;
     pull.x += pull.vx * k; pull.y += pull.vy * k;
+    const goal = leaving();
+    setOut(Math.abs(goal - out) < .002 ? goal : out + (goal - out) * Math.min(1, k * 14));
     pull.near += ((pull.on ? 1 : 0) - pull.near) * Math.min(1, k * 5);
     draw();
     raf = requestAnimationFrame(frame);
@@ -340,11 +365,15 @@ void main(){
 
   new ResizeObserver(layout).observe(intro);
   addEventListener('introchange', layout);
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) play(); }).observe(intro);
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) play(); else setOut(1); }).observe(intro);
   document.addEventListener('visibilitychange', play);
-  still.addEventListener('change', () => { finish(); layout(); play(); });
+  still.addEventListener('change', () => { finish(); setOut(leaving()); layout(); play(); });
+  // 키보드로 아직 안 보이는 본문에 들어가면 인트로를 지나가게 한다
+  for (const el of document.querySelectorAll('.site-header, main')) el.addEventListener('focusin', () => {
+    if (root.classList.contains('is-intro')) scrollTo({ top: track.offsetTop + track.offsetHeight - H });
+  });
 
-  layout(); intro.classList.add('is-live'); play();
+  setOut(leaving()); layout(); intro.classList.add('is-live'); play();
   const fonts = Promise.all([document.fonts.load(NAMES.latin.font, 'YOUNGMIN'), document.fonts.load(NAMES.hanja.font, '英珉')]).catch(() => {});
   Promise.race([fonts, new Promise(r => setTimeout(r, 4000))]).then(() => { ready = true; layout(); });
   fonts.then(layout);

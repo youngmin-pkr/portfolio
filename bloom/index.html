@@ -11,48 +11,31 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
-  <defs>
-    <linearGradient id="petal" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-200">
-      <stop offset="0" stop-color="#7E62D0"/><stop offset=".45" stop-color="#A995E6"/><stop offset="1" stop-color="#DED6F6"/>
-    </linearGradient>
-    <linearGradient id="petal-back" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-200">
-      <stop offset="0" stop-color="#C6B9EE"/><stop offset="1" stop-color="#EFECF8"/>
-    </linearGradient>
-    <radialGradient id="jade" cx=".34" cy=".26" r=".86">
-      <stop offset="0" stop-color="#F4F4F6"/><stop offset=".35" stop-color="#C4C4CB"/><stop offset=".7" stop-color="#77777F"/><stop offset="1" stop-color="#34343A"/>
-    </radialGradient>
-    <radialGradient id="cloud"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-    <radialGradient id="deep"><stop offset="0" stop-color="#2A2A30" stop-opacity=".34"/><stop offset="1" stop-color="#2A2A30" stop-opacity="0"/></radialGradient>
-    <linearGradient id="band" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
-    </linearGradient>
-    <path id="pebble" d="M-6 -196 C112 -204 214 -128 220 -12 C226 108 132 188 8 194 C-128 200 -218 122 -220 6 C-222 -108 -122 -188 -6 -196Z"/>
-    <clipPath id="pebbleClip"><use href="#pebble"/></clipPath>
-  </defs>
-</svg>
 <div id="mainPage">
-<!-- ===== 00 인트로: 물 위의 도트 꽃 + 큰 이름 (data-name: latin | hanja) ===== -->
+<!-- ===== 00 인트로: 스크롤하면 점들이 자라 화면을 채우고 프로젝트로 이어진다 (data-name: latin | hanja) ===== -->
+<div id="top" class="intro-track">
+<script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.style.setProperty('--out', 0);</script>
 <section id="intro" class="intro" aria-label="인트로" data-name="hanja">
   <h1 class="sr-only">박영민 UI/UX 디자이너 포트폴리오</h1>
   <canvas class="intro__canvas" aria-hidden="true"></canvas>
   <p class="intro__name" aria-hidden="true"><span class="intro__latin">YOUNGMIN</span><span class="intro__hanja"><span>英</span><span>珉</span></span></p>
   <p class="intro__row intro__row--top"><span>박영민</span><span>UI/UX DESIGNER</span></p>
-  <p class="intro__row intro__row--bottom"><a href="#hero" aria-label="아래로 이동">↓</a></p>
+  <p class="intro__row intro__row--bottom"><a href="#projects" aria-label="프로젝트로 이동">↓</a></p>
   <p class="intro__load mono" aria-hidden="true">000</p>
 </section>
+</div>
 </div>
 
 <header class="site-header">
   <nav class="nav container" aria-label="주요 메뉴">
-    <a href="#hero" class="brand" aria-label="박영민 포트폴리오 처음으로">
+    <a href="#top" class="brand" aria-label="박영민 포트폴리오 처음으로">
       <span class="monogram" aria-hidden="true">英<br>珉</span>
       <span class="brand__text"><strong>박영민</strong><span class="mono">UI/UX DESIGNER</span></span>
     </a>
     <ul class="nav__links">
-      <li><a href="#about">About</a></li>
       <li><a href="#projects">Projects</a></li>
       <li><a href="#works">Works</a></li>
+      <li><a href="#about">About</a></li>
       <li><a href="#contact">Contact</a></li>
     </ul>
   </nav>
@@ -60,72 +43,8 @@
 
 <main>
 <div id="home">
-  <section id="hero" class="hero container">
-    <div class="hero__text">
-      <span class="mono eyebrow">英珉 · BLOOM &amp; POLISH</span>
-      <h2 class="hero__title"><span class="t-bloom">피어나는</span> 감각,<br><span class="t-jade">다듬어진</span> 디자인</h2>
-      <p class="hero__lead">작은 아이디어를 꽃처럼 피우고, 옥을 다듬듯 끝까지 다듬어 오래 머물고 싶은 화면을 만듭니다. UI/UX 디자이너 박영민입니다.</p>
-      <div class="btns">
-        <a href="#projects" class="btn btn--dark">프로젝트 보기 <span aria-hidden="true">→</span></a>
-        <a href="#about" class="btn btn--line">이름에 담긴 이야기</a>
-      </div>
-    </div>
-    <div class="hero__art">
-      <button type="button" class="touch touch--stone" aria-label="珉 옥돌 빛내기"><svg class="stone " viewBox="-240 -220 480 460" aria-hidden="true">
-<ellipse cx="6" cy="206" rx="168" ry="18" fill="url(#deep)"/>
-<use href="#pebble" fill="url(#jade)"/>
-<g clip-path="url(#pebbleClip)">
-  <ellipse cx="96" cy="74" rx="130" ry="90" fill="url(#deep)"/><ellipse cx="-90" cy="-70" rx="120" ry="80" fill="url(#cloud)"/><ellipse cx="40" cy="132" rx="110" ry="46" fill="url(#cloud)"/>
-  <path class="grain" d="M-230 40 C-150 10 -108 76 -34 64 S70 110 122 84 S204 92 232 66"/>
-  <path class="grain grain--thin" d="M-180 118 C-112 96 -82 140 -10 132 S74 160 140 140"/>
-  <path class="grain grain--thin" d="M40 -204 C62 -150 124 -158 148 -112 S214 -86 232 -60"/>
-  <g transform="rotate(18)"><rect class="shine" x="-70" y="-300" width="120" height="600" fill="url(#band)"/></g>
-  <use href="#pebble" class="rim"/>
-</g>
-<path class="gloss" d="M-166 -60 C-146 -124 -90 -160 -28 -168"/><circle class="gloss-dot" cx="-176" cy="-28" r="6"/>
-<text x="2" y="10" class="hanja hanja--carve-light">珉</text><text y="6" class="hanja hanja--carve">珉</text></svg></button>
-      <button type="button" class="touch touch--flower" aria-label="英 꽃 다시 피우기"><svg class="flower " viewBox="-230 -230 460 460" aria-hidden="true">
-<g class="flower__back"><g transform="rotate(36)"><g class="petal petal--back" style="--i:0"><path d="M0 0 C-34 -22 -92 -84 -86 -142 C-82 -186 -36 -206 -8 -180 Q0 -172 8 -180 C36 -206 82 -186 86 -142 C92 -84 34 -22 0 0Z" fill="url(#petal-back)"/><path d="M0 -30 Q-3 -90 0 -146 M-6 -48 Q-28 -84 -34 -122 M6 -48 Q28 -84 34 -122" class="vein"/></g></g><g transform="rotate(108)"><g class="petal petal--back" style="--i:1"><path d="M0 0 C-34 -22 -92 -84 -86 -142 C-82 -186 -36 -206 -8 -180 Q0 -172 8 -180 C36 -206 82 -186 86 -142 C92 -84 34 -22 0 0Z" fill="url(#petal-back)"/><path d="M0 -30 Q-3 -90 0 -146 M-6 -48 Q-28 -84 -34 -122 M6 -48 Q28 -84 34 -122" class="vein"/></g></g><g transform="rotate(180)"><g class="petal petal--back" style="--i:2"><path d="M0 0 C-34 -22 -92 -84 -86 -142 C-82 -186 -36 -206 -8 -180 Q0 -172 8 -180 C36 -206 82 -186 86 -142 C92 -84 34 -22 0 0Z" fill="url(#petal-back)"/><path d="M0 -30 Q-3 -90 0 -146 M-6 -48 Q-28 -84 -34 -122 M6 -48 Q28 -84 34 -122" class="vein"/></g></g><g transform="rotate(252)"><g class="petal petal--back" style="--i:3"><path d="M0 0 C-34 -22 -92 -84 -86 -142 C-82 -186 -36 -206 -8 -180 Q0 -172 8 -180 C36 -206 82 -186 86 -142 C92 -84 34 -22 0 0Z" fill="url(#petal-back)"/><path d="M0 -30 Q-3 -90 0 -146 M-6 -48 Q-28 -84 -34 -122 M6 -48 Q28 -84 34 -122" class="vein"/></g></g><g transform="rotate(324)"><g class="petal petal--back" style="--i:4"><path d="M0 0 C-34 -22 -92 -84 -86 -142 C-82 -186 -36 -206 -8 -180 Q0 -172 8 -180 C36 -206 82 -186 86 -142 C92 -84 34 -22 0 0Z" fill="url(#petal-back)"/><path d="M0 -30 Q-3 -90 0 -146 M-6 -48 Q-28 -84 -34 -122 M6 -48 Q28 -84 34 -122" class="vein"/></g></g></g><g transform="rotate(0)"><g class="petal" style="--i:0"><path d="M0 0 C-34 -22 -92 -84 -86 -142 C-82 -186 -36 -206 -8 -180 Q0 -172 8 -180 C36 -206 82 -186 86 -142 C92 -84 34 -22 0 0Z" fill="url(#petal)"/><path d="M0 -30 Q-3 -90 0 -146 M-6 -48 Q-28 -84 -34 -122 M6 -48 Q28 -84 34 -122" class="vein"/></g></g><g transform="rotate(72)"><g class="petal" style="--i:1"><path d="M0 0 C-34 -22 -92 -84 -86 -142 C-82 -186 -36 -206 -8 -180 Q0 -172 8 -180 C36 -206 82 -186 86 -142 C92 -84 34 -22 0 0Z" fill="url(#petal)"/><path d="M0 -30 Q-3 -90 0 -146 M-6 -48 Q-28 -84 -34 -122 M6 -48 Q28 -84 34 -122" class="vein"/></g></g><g transform="rotate(144)"><g class="petal" style="--i:2"><path d="M0 0 C-34 -22 -92 -84 -86 -142 C-82 -186 -36 -206 -8 -180 Q0 -172 8 -180 C36 -206 82 -186 86 -142 C92 -84 34 -22 0 0Z" fill="url(#petal)"/><path d="M0 -30 Q-3 -90 0 -146 M-6 -48 Q-28 -84 -34 -122 M6 -48 Q28 -84 34 -122" class="vein"/></g></g><g transform="rotate(216)"><g class="petal" style="--i:3"><path d="M0 0 C-34 -22 -92 -84 -86 -142 C-82 -186 -36 -206 -8 -180 Q0 -172 8 -180 C36 -206 82 -186 86 -142 C92 -84 34 -22 0 0Z" fill="url(#petal)"/><path d="M0 -30 Q-3 -90 0 -146 M-6 -48 Q-28 -84 -34 -122 M6 -48 Q28 -84 34 -122" class="vein"/></g></g><g transform="rotate(288)"><g class="petal" style="--i:4"><path d="M0 0 C-34 -22 -92 -84 -86 -142 C-82 -186 -36 -206 -8 -180 Q0 -172 8 -180 C36 -206 82 -186 86 -142 C92 -84 34 -22 0 0Z" fill="url(#petal)"/><path d="M0 -30 Q-3 -90 0 -146 M-6 -48 Q-28 -84 -34 -122 M6 -48 Q28 -84 34 -122" class="vein"/></g></g>
-<circle r="86" class="flower__core"/><g transform="rotate(15)"><path d="M0 -58 L0 -76" class="stamen"/><circle cy="-80" r="4.5" fill="#5B3FB8"/></g><g transform="rotate(45)"><path d="M0 -58 L0 -76" class="stamen"/><circle cy="-80" r="4.5" fill="#5B3FB8"/></g><g transform="rotate(75)"><path d="M0 -58 L0 -76" class="stamen"/><circle cy="-80" r="4.5" fill="#5B3FB8"/></g><g transform="rotate(105)"><path d="M0 -58 L0 -76" class="stamen"/><circle cy="-80" r="4.5" fill="#5B3FB8"/></g><g transform="rotate(135)"><path d="M0 -58 L0 -76" class="stamen"/><circle cy="-80" r="4.5" fill="#5B3FB8"/></g><g transform="rotate(165)"><path d="M0 -58 L0 -76" class="stamen"/><circle cy="-80" r="4.5" fill="#5B3FB8"/></g><g transform="rotate(195)"><path d="M0 -58 L0 -76" class="stamen"/><circle cy="-80" r="4.5" fill="#5B3FB8"/></g><g transform="rotate(225)"><path d="M0 -58 L0 -76" class="stamen"/><circle cy="-80" r="4.5" fill="#5B3FB8"/></g><g transform="rotate(255)"><path d="M0 -58 L0 -76" class="stamen"/><circle cy="-80" r="4.5" fill="#5B3FB8"/></g><g transform="rotate(285)"><path d="M0 -58 L0 -76" class="stamen"/><circle cy="-80" r="4.5" fill="#5B3FB8"/></g><g transform="rotate(315)"><path d="M0 -58 L0 -76" class="stamen"/><circle cy="-80" r="4.5" fill="#5B3FB8"/></g><g transform="rotate(345)"><path d="M0 -58 L0 -76" class="stamen"/><circle cy="-80" r="4.5" fill="#5B3FB8"/></g>
-<text y="4" class="hanja hanja--ink">英</text></svg></button>
-      <p class="mono hero__hint">英 · 珉 을 눌러보세요</p>
-    </div>
-  </section>
-
-  <section id="about" class="section container">
-    <span class="mono eyebrow">01 · ABOUT</span>
-    <h2 class="section__title">피우고, 다듬습니다</h2>
-    <div class="duo-cards">
-      <article class="card card--bloom"><span class="card__hanja" aria-hidden="true">英</span><div>
-        <span class="mono label label--bloom">꽃부리 영 · BLOOM</span><h3>아이디어를 피웁니다</h3>
-        <p>꽃잎이 모여 한 송이 꽃이 되듯, 버튼 하나와 문장 하나를 모아 하나의 경험으로 피워냅니다.</p></div></article>
-      <article class="card card--jade"><span class="card__hanja" aria-hidden="true">珉</span><div>
-        <span class="mono label label--jade">옥돌 민 · POLISH</span><h3>경험을 다듬습니다</h3>
-        <p>다듬을수록 빛나는 옥돌처럼, 피드백을 받으며 더 매끄럽고 단단한 화면으로 다듬어 갑니다.</p></div></article>
-    </div>
-    <div class="profile">
-      <div class="profile__side">
-        <div class="ph profile__photo">[프로필 사진 · 선택]</div>
-        <h3>Skills</h3>
-        <ul class="chips"><li>Figma</li><li>Photoshop</li><li>Illustrator</li></ul>
-        <p class="muted">HTML · CSS · JS, Claude를 활용한 프론트엔드 학습 중</p>
-        <h3>Certificates</h3>
-        <ul class="plain"><li>조경기사</li><li>GTQ 1급 <span class="muted">2026.11</span></li><li>컴퓨터활용능력 2급 <span class="muted">필기 합격 · 실기 예정</span></li></ul>
-      </div>
-      <div>
-        <h3>Timeline</h3>
-        <ol class="timeline">
-          <li><time>2026.09 – 2027.02</time><strong>그린컴퓨터아카데미(성남)</strong><span>UI/UX · 웹사이트 제작 정규과정</span></li>
-          <li><time>2025.05 – 2026.05</time><strong>(주)유일종합조경 · 공무</strong><span>입찰 견적 · 금액 조정 · 일정 관리</span></li>
-          <li><time>2025 졸업</time><strong>강릉원주대학교 환경조경학</strong><span>학생회 IT부서 부장 — 인스타그램 운영, 카드뉴스 제작</span></li>
-          <li><time>고등학교</time><strong>산림조경 전공</strong></li>
-        </ol>
-      </div>
-    </div>
-  </section>
-
   <section id="projects" class="section container">
-    <span class="mono eyebrow">02 · FEATURED PROJECTS</span>
+    <span class="mono eyebrow">01 · FEATURED PROJECTS</span>
     <h2 class="section__title">피우고 다듬은 작업들</h2>
     <div class="projects">
       <article class="project">
@@ -156,7 +75,7 @@
   </section>
 
   <section id="works" class="section container">
-    <span class="mono eyebrow">03 · OTHER WORKS</span>
+    <span class="mono eyebrow">02 · OTHER WORKS</span>
     <h2 class="section__title">그 밖의 작업</h2>
     <div class="works">
       <article class="work"><div class="ph">[이미지]</div><span class="mono label">LANDING</span><h3>반려식물 정기배송 랜딩페이지</h3><p>[한 줄 설명]</p></article>
@@ -164,6 +83,39 @@
       <article class="work"><div class="ph">[이미지]</div><span class="mono label">REDESIGN</span><h3>카페 사이트 리디자인</h3><p>[한 줄 설명]</p></article>
       <article class="work"><div class="ph">[이미지]</div><span class="mono label">GRAPHIC</span><h3>[배너 · 상세페이지 작업명]</h3><p>[한 줄 설명]</p></article>
       <article class="work"><div class="ph">[이미지]</div><span class="mono label">TEAM</span><h3>국립극단 리뉴얼 · 학원 팀 프로젝트</h3><p>[맡은 부분]</p></article>
+    </div>
+  </section>
+
+  <section id="about" class="section container">
+    <span class="mono eyebrow">03 · ABOUT</span>
+    <h2 class="section__title">피우고, 다듬습니다</h2>
+    <p class="section__lead">작은 아이디어를 꽃처럼 피우고, 옥을 다듬듯 끝까지 다듬어 오래 머물고 싶은 화면을 만듭니다.</p>
+    <div class="duo-cards">
+      <article class="card card--bloom"><span class="card__hanja" aria-hidden="true">英</span><div>
+        <span class="mono label label--bloom">꽃부리 영 · BLOOM</span><h3>아이디어를 피웁니다</h3>
+        <p>꽃잎이 모여 한 송이 꽃이 되듯, 버튼 하나와 문장 하나를 모아 하나의 경험으로 피워냅니다.</p></div></article>
+      <article class="card card--jade"><span class="card__hanja" aria-hidden="true">珉</span><div>
+        <span class="mono label label--jade">옥돌 민 · POLISH</span><h3>경험을 다듬습니다</h3>
+        <p>다듬을수록 빛나는 옥돌처럼, 피드백을 받으며 더 매끄럽고 단단한 화면으로 다듬어 갑니다.</p></div></article>
+    </div>
+    <div class="profile">
+      <div class="profile__side">
+        <div class="ph profile__photo">[프로필 사진 · 선택]</div>
+        <h3>Skills</h3>
+        <ul class="chips"><li>Figma</li><li>Photoshop</li><li>Illustrator</li></ul>
+        <p class="muted">HTML · CSS · JS, Claude를 활용한 프론트엔드 학습 중</p>
+        <h3>Certificates</h3>
+        <ul class="plain"><li>조경기사</li><li>GTQ 1급 <span class="muted">2026.11</span></li><li>컴퓨터활용능력 2급 <span class="muted">필기 합격 · 실기 예정</span></li></ul>
+      </div>
+      <div>
+        <h3>Timeline</h3>
+        <ol class="timeline">
+          <li><time>2026.09 – 2027.02</time><strong>그린컴퓨터아카데미(성남)</strong><span>UI/UX · 웹사이트 제작 정규과정</span></li>
+          <li><time>2025.05 – 2026.05</time><strong>(주)유일종합조경 · 공무</strong><span>입찰 견적 · 금액 조정 · 일정 관리</span></li>
+          <li><time>2025 졸업</time><strong>강릉원주대학교 환경조경학</strong><span>학생회 IT부서 부장 — 인스타그램 운영, 카드뉴스 제작</span></li>
+          <li><time>고등학교</time><strong>산림조경 전공</strong></li>
+        </ol>
+      </div>
     </div>
   </section>
 
