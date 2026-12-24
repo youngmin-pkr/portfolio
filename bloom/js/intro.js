@@ -117,13 +117,17 @@ void main(){
   }
   float aa = .7 / (cell * uDpr), d = length(f) - size;
   c = mix(c, tint > b8(id.yx + 3.) ? uAccent : uDot, on * alpha * (1. - smoothstep(-aa, aa, d)));
-  // 다음 화면으로: 칸마다 원이 자라 서로 붙으면서 본문 배경색이 된다
+  // 다음 화면으로: 큼직한 점들이 자라 서로 붙으면서 본문 배경색이 된다. 꽃의 밝은 결부터 번지고, 막 자라는 점은 보라
   if (uOut > 0.) {
-    vec2 mid = uCenter + (big + .5) * uCell;
+    float cell3 = uCell * 3.;
+    vec2 k = floor((px - uCenter) / cell3), mid = uCenter + (k + .5) * cell3;
+    vec2 t = (mid - uCenter) / uBox + .5;
+    vec4 m = t.x > 0. && t.x < 1. && t.y > 0. && t.y < 1. ? texture2D(uBloom, vec2(t.x, 1. - t.y)) : vec4(0.);
     float far = length(mid - uCenter) / length(max(uCenter, uSize - uCenter));
-    float grow = clamp((uOut * 2.1 - far * .8 - b8(big) * .3) , 0., 1.);
-    float r = grow * .8, soft = .7 / (uCell * uDpr);
-    c = mix(c, uPage, step(.001, grow) * (1. - smoothstep(r - soft, r + soft, length((px - mid) / uCell))));
+    float grow = clamp(uOut * 2.05 - .12 - far * .85 + (m.a > .4 ? m.r / m.a * .34 : 0.) - b8(k) * .08, 0., 1.);
+    float r = grow * .78, soft = .7 / (cell3 * uDpr);
+    vec3 ink = mix(uAccent, uPage, smoothstep(.12, .62, grow));
+    c = mix(c, ink, step(.02, grow) * (1. - smoothstep(r - soft, r + soft, length((px - mid) / cell3))));
   }
   gl_FragColor = vec4(c, 1.);
 }`;
@@ -288,7 +292,9 @@ void main(){
   function setOut(v) {
     out = still.matches ? 0 : v;
     if (still.matches) root.style.removeProperty('--out'); else root.style.setProperty('--out', out.toFixed(3));
+    root.classList.toggle('is-fluid', !still.matches);
     root.classList.toggle('is-intro', !still.matches && out < .8);
+    root.classList.toggle('is-past', out === 1);       // 다 채워지면 캔버스 대신 같은 색 배경만 남긴다
   }
   function draw() {
     const e = ease(enter), snap = v => Math.round(v * dpr) / dpr;
@@ -313,7 +319,7 @@ void main(){
     gl.uniform2f(s.u.uCenter, snap(center[0]), snap(H * .46 + (center[1] - H * .46) * e));
     gl.uniform2f(s.u.uCursor, pull.cx, pull.cy); gl.uniform1f(s.u.uNear, pull.near * e);
     gl.uniform1f(s.u.uOut, out); gl.uniform1f(s.u.uBox, box * (1 + .45 * out * out));     // 다가오듯 커진다
-    gl.uniform1f(s.u.uSink, (1 - ease(clamp(enter * 1.25 - .25))) * sinkMax);
+    gl.uniform1f(s.u.uSink, (1 - ease(clamp(enter * 1.25 - .25)) + ease(clamp(out * 1.7 - .1))) * sinkMax);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
