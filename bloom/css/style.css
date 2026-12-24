@@ -63,12 +63,11 @@ main { position: relative; z-index: 1; background: var(--bg); }
 .is-live .intro__canvas { opacity: 1; }
 .intro__name { position: absolute; left: 0; right: 0; bottom: 48px; margin: 0; padding-inline: 2.8vw; line-height: 1; font-weight: 300; }
 .is-live .intro__name { visibility: hidden; }
-.intro__latin { display: block; text-align: center; font-size: 17vw; }
-.intro__hanja { display: none; justify-content: space-between; font-family: var(--font-serif); font-size: min(30vw, 27svh); }
-.intro[data-name="hanja"] .intro__latin { display: none; }
-.intro[data-name="hanja"] .intro__hanja { display: flex; }
+.intro__name { display: flex; justify-content: space-between; align-items: flex-end; font: 700 min(13vw, 22svh)/1 var(--font-serif); }
+.intro__name small { font: 400 clamp(18px, 3vw, 44px)/1.2 var(--font-sans); }
 .intro__row { position: absolute; left: 0; right: 0; margin: 0; padding-inline: clamp(16px, 2.8vw, 40px); display: flex; justify-content: space-between; align-items: center; min-height: 44px; font-size: 15px; font-weight: 500; }
 .intro__row--top { top: 12px; }
+.intro__seal { font-family: var(--font-serif); }
 .intro__row--bottom { bottom: 6px; justify-content: center; font-size: 20px; }
 .is-in .intro__row { transition: opacity .6s .5s; }
 .is-live:not(.is-in) .intro__row { opacity: 0; }
@@ -125,6 +124,17 @@ main { position: relative; z-index: 1; background: var(--bg); }
 .project__link:focus-visible { outline: none; }
 .project__link:focus-visible::after { outline: 2px solid var(--ink); outline-offset: 8px; }
 
+/* 스크롤하면 점이 모여 작업 화면이 된다 (js/projects.js가 켠다) */
+.stage-track { position: relative; }
+.stage-track:has(.is-stage) { margin-top: -56px; }
+.is-stage { position: sticky; top: 0; height: 100svh; display: block; }
+.is-stage .project { position: absolute; inset: 108px 0 32px; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 48px; }
+.is-stage .project__thumb, .is-stage .project:hover .project__thumb { height: 100%; background: var(--inv); display: grid; align-items: center; padding: 48px; transition: none; }
+.is-stage .project__thumb .phones { width: 100%; }
+.stage__dots { position: absolute; z-index: 2; border-radius: var(--radius); background: var(--inv); pointer-events: none; }
+.projects:not(.is-stage) > :is(.stage__dots, .stage__count) { display: none; }
+.stage__count { position: absolute; z-index: 3; margin: 0; font-size: 13px; color: var(--on-inv); pointer-events: none; }
+
 /* 핵심 화면 3개 (카드 썸네일 · 케이스 스터디 첫 화면) */
 .phones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: center; }
 .phones .ph { padding: 8px; font-size: 13px; background: var(--paper); border: 1px solid var(--line); }
@@ -147,7 +157,7 @@ main { position: relative; z-index: 1; background: var(--bg); }
 .contact, .site-footer { background: var(--inv); color: var(--on-inv); box-shadow: 0 0 0 100vmax var(--inv); clip-path: inset(0 -100vmax); }
 .contact { padding-block: 96px; }
 .contact .eyebrow { color: inherit; }
-.site-footer { border-top: 1px solid color-mix(in srgb, var(--on-inv) 24%, var(--inv)); min-height: 72px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; font-size: 12px; ; }
+.site-footer { border-top: 1px solid color-mix(in srgb, var(--on-inv) 24%, var(--inv)); min-height: 72px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; font-size: 12px; }
 
 /* ===== About 프로필 ===== */
 .muted { color: var(--muted); }
@@ -235,6 +245,13 @@ main { position: relative; z-index: 1; background: var(--bg); }
   .projects { gap: 56px; }
   .project { gap: 24px; }
   .project__thumb, .case__hero .phones { padding: 28px 16px 16px; }
+  .is-stage .project { inset: 76px 0 16px; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 20px; }
+  .is-stage .project__thumb, .is-stage .project:hover .project__thumb { padding: 24px 16px; }
+  .is-stage .project__body h3 { margin-bottom: 12px; font-size: 22px; }
+  .is-stage .ps { gap: 12px; }
+  .is-stage .ps__item p { font-size: 15px; line-height: 1.5; }
+  .is-stage .project__facts { display: none; }
+  .is-stage .project__link { margin-top: 16px; }
   .phones { gap: 8px; }
   .case__hero { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .stage__head { padding: 24px; gap: 16px; }

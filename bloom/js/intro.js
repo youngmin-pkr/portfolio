@@ -2,7 +2,8 @@
 // - 가운데부터 결이 한 겹씩 풀리며 로딩을 표시하고(000→100), 그대로 첫 화면으로 이어진다
 // - 커서가 닿은 곳은 점들이 흩어져 모양이 흐트러지고, 커서가 떠나면 제 모양을 찾는다
 // - 스크롤하면 점들이 가운데부터 자라 화면을 본문 배경색으로 채우고, 그대로 다음 화면이 된다
-// - 색은 CSS 변수(--intro-*), 이름은 #intro의 data-name(latin | hanja)에서 읽는다
+// - 색은 CSS 변수(--intro-*), 이름 배치는 #intro의 data-name(hangul | role | center | vertical)에서 읽는다
+// - 이름은 꽃과 같은 빛을 받는 입체 점 글자다. 작은 직무 글자만 읽기 쉽게 평평하게 둔다
 // - WebGL이 없으면 CSS로 만든 이름(.intro__name)이 그대로 보인다
 (() => {
   const intro = document.getElementById('intro');
@@ -12,10 +13,7 @@
   const root = document.documentElement;
   if (!gl) { track.classList.add('is-flat'); root.style.removeProperty('--out'); return; }
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const NAMES = {
-    latin: { chars: ['YOUNGMIN'], font: "300 100px 'IBM Plex Sans KR'" },
-    hanja: { chars: ['英', '珉'], font: "300 100px 'Noto Serif KR'" },
-  };
+  const SERIF = "'Noto Serif KR'", SANS = "'IBM Plex Sans KR'";
   const SCALE = .62;                                // 그림 판에서 꽃이 차지하는 크기. 기울 여유를 둔다
   const clamp = v => Math.max(0, Math.min(1, v));
   const ease = v => v * v * (3 - 2 * v);
@@ -77,7 +75,7 @@ void main(){
   const VERT = 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }';
   const FRAG = `
 precision highp float;
-uniform vec2 uSize, uCenter; uniform float uDpr, uCell, uBox, uBend, uSink, uInvert, uOut, uTime;
+uniform vec2 uSize, uCenter; uniform float uDpr, uCell, uBox, uBend, uSink, uInvert, uOut, uTime, uFine, uDeep; uniform vec2 uLean; uniform vec4 uArea;
 uniform sampler2D uWave, uName, uBloom;
 uniform vec3 uBg, uDot, uText, uPage;
 float b2(vec2 p){ p = mod(floor(p), 2.); return mod(3. * p.x + 2. * p.y - 4. * p.x * p.y + 4., 4.); }
@@ -86,8 +84,8 @@ float b8(vec2 p){ return (16. * b2(p) + 4. * b2(floor(p / 2.)) + b2(floor(p / 4.
 void main(){
   vec2 px = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;
   vec3 w = texture2D(uWave, px / uSize).rgb * 2. - 1.0039;
-  float name = texture2D(uName, (px + w.xy * uBend - vec2(0., uSink)) / uSize).a;   // uSink: 이름이 아래에서 올라온다
-  vec3 c = mix(uBg, uText, name);
+  float flat_ = texture2D(uName, (px + w.xy * uBend * .5 - vec2(0., uSink)) / uSize).g;   // uSink: 이름이 아래에서 올라온다
+  vec3 c = uBg;
   vec2 id = floor((px - uCenter) / uCell), f = fract((px - uCenter) / uCell) - .5;
   vec2 at = uCenter + (id + .5) * uCell;
   vec3 wc = texture2D(uWave, at / uSize).rgb * 2. - 1.0039;
@@ -112,10 +110,36 @@ void main(){
     float grid = step(mod(id.x, 6.), .5) * step(mod(id.y, 6.), .5);
     float v = crest * .8;
     on = max(grid, step(b8(id) + .04, v));
-    size = mix(.26, .4, v); alpha = mix(.3, .75, clamp(v * 2., 0., 1.)) * (1. - name);
+    size = mix(.26, .4, v); alpha = mix(.3, .75, clamp(v * 2., 0., 1.)) ; 
   }
   float aa = .7 / (uCell * uDpr), d = length(f) - size;
   c = mix(c, uDot, on * alpha * (1. - smoothstep(-aa, aa, d)));
+  // 이름: 두께가 있는 글자를 꽃과 같은 빛으로 비추고, 더 고운 점으로 찍는다
+  vec2 local = px - vec2(0., uSink);               // 글자가 있는 네모 안에서만 계산한다
+  if (uDeep > 0. && all(greaterThan(local, uArea.xy)) && all(lessThan(local, uArea.zw))) {
+    vec2 k = floor(px / uFine), mid = (k + .5) * uFine;
+    float m2 = texture2D(uWave, mid / uSize).b; m2 *= m2 * (3. - 2. * m2);
+    float turn = hash(k) * 6.2832;
+    vec2 q = mid + wc.xy * uBend - vec2(0., uSink) + (vec2(cos(turn), sin(turn)) * (.2 + hash(k + 3.)) * .013 + curl * .004) * uBox * m2;   // 이름은 읽을 수 있을 만큼만 흐트러진다
+    vec2 slope = vec2(0.); float halo = 0.;
+    for (int i = 0; i < 8; i++) {
+      vec2 dir = vec2(cos(float(i) * .7854), sin(float(i) * .7854));
+      float a = texture2D(uName, (q + dir * uDeep * .32) / uSize).r;
+      slope -= dir * (a + texture2D(uName, (q + dir * uDeep * .16) / uSize).r);
+      halo = max(halo, texture2D(uName, (q + dir * uDeep * .5) / uSize).r);
+    }
+    float face = texture2D(uName, q / uSize).r, side = 0.;
+    for (int i = 1; i <= 12; i++) if (side < .5 && texture2D(uName, (q - uLean * uDeep * float(i) / 12.) / uSize).r > .5) side = 1. - float(i) / 16.;
+    float v = -1.;
+    if (face > .5) v = clamp(.86 + dot(slope / 5., vec2(.62, -.78)) * .8, .46, 1.);
+    else if (side > 0.) v = .03 + .15 * side;
+    if (v >= 0. || halo > .5) c = uBg;
+    if (v >= 0.) {
+      float r = mix(.36, .62, v), soft = .7 / (uFine * uDpr);
+      c = mix(c, uDot, step(b8(k), v) * (1. - smoothstep(r - soft, r + soft, length((px - mid) / uFine))));
+    }
+  }
+  c = mix(c, uText, flat_);
   // 다음 화면으로: 큼직한 점들이 자라 서로 붙으면서 본문 배경색이 된다. 꽃의 밝은 결부터 번진다
   if (uOut > 0.) {
     float cell3 = uCell * 3.;
@@ -225,22 +249,43 @@ void main(){
       for (let k = 3; k < bytes.length; k += 4) { bytes[k] = 255; bytes[k - 1] = 0; }
     }
 
-    // 이름: 가늘게, 화면 아래에
-    const small = W < 760, pad = Math.max(16, Math.min(W * .028, 40)), foot = small ? 64 : 48;
+    // 이름과 직무: 빨강 = 입체 글자, 초록 = 평평한 글자
+    const small = W < 760, pad = Math.max(16, Math.min(W * .028, 40)), base = H - (small ? 64 : 48), name = intro.dataset.name;
     const t = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height });
     const x = t.getContext('2d'); x.scale(dpr, dpr);
-    const kind = NAMES[intro.dataset.name] || NAMES.latin;
-    x.font = kind.font; x.fillStyle = '#fff';
-    const inkOf = s => { const m = x.measureText(s); return { l: m.actualBoundingBoxLeft, w: m.actualBoundingBoxLeft + m.actualBoundingBoxRight, a: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent }; };
-    const ink = kind.chars.map(inkOf), wide = kind.chars.length > 1;
-    const k = wide ? Math.min(W * .3, H * .27) / Math.max(...ink.map(m => m.w)) : (W - pad * 2) / ink[0].w;
-    x.font = kind.font.replace('100px', 100 * k + 'px');
-    kind.chars.forEach((s, i) => x.fillText(s, (i ? W - pad - ink[i].w * k : pad) + ink[i].l * k, H - foot - ink[i].d * k));
-    const top = H - foot - Math.max(...ink.map(m => m.a + m.d)) * k;
+    let top = H, area = [W, H, 0, 0], deep = 0, wide = !small;
+    // 한 줄을 아래 끝 y에 맞춰 쓰고 위 끝을 돌려준다. side: 0 왼쪽, 1 오른쪽, 그 밖의 수는 가운데 x
+    const put = (str, size, side, y, big, face = big ? SERIF : SANS) => {
+      x.font = `${big ? 700 : 400} ${size}px ${face}`; x.fillStyle = big ? '#f00' : '#0f0';
+      const m = x.measureText(str), l = m.actualBoundingBoxLeft, r = m.actualBoundingBoxRight, up = y - m.actualBoundingBoxDescent - m.actualBoundingBoxAscent;
+      const at = side === 0 ? pad + l : side === 1 ? W - pad - r : side - (r - l) / 2;
+      x.fillText(str, at, y - m.actualBoundingBoxDescent);
+      top = Math.min(top, up); if (big) { deep = Math.max(deep, size * .11); area = [Math.min(area[0], at - l), Math.min(area[1], up), Math.max(area[2], at + r), Math.max(area[3], y)]; }
+      return up;
+    };
+    const ROLE = 'UI/UX Designer';
+    if (name === 'role') {
+      x.font = `700 100px ${SANS}`; const z = (W - pad * 2) / x.measureText(small ? 'Designer' : ROLE).width * 96; wide = false;
+      let y = small ? put('UI/UX', z, 0, put('Designer', z, 0, base, 1, SANS) - z * .2, 1, SANS) : put(ROLE, z, 0, base, 1, SANS);
+      put('박영민 Park Youngmin', small ? 20 : Math.max(22, W * .02), 0, y - (small ? 24 : 32));
+    } else if (name === 'center') {
+      const z = small ? W * .23 : Math.min(W * .11, H * .18); wide = false;
+      put('박영민', z, W / 2, put(ROLE, Math.max(20, z * .2), W / 2, base) - z * .24, 1);
+    } else if (name === 'vertical') {
+      const z = small ? W * .23 : H * .22, r = small ? W * .068 : Math.min(W * .036, H * .06); wide = true;
+      let y = base; for (const ch of '민영박') y = put(ch, z, W - pad - z * .48, y, 1) - z * .1;
+      put('UI/UX', r, 0, put('Designer', r, 0, base) - r * .3);
+      if (small) top = H * .62;
+    } else if (small) put('박영민', W * .29, 0, put(ROLE, W * .062, 0, base) - 24, 1);
+    else {
+      const z = Math.min(W * .125, H * .21), r = Math.min(W * .036, H * .06);
+      put('박영민', z, 0, base, 1); put('UI/UX', r, 1, put('Designer', r, 1, base) - r * .3);
+    }
     gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, t);
     sinkMax = H - top + 24;
+    const fine = Math.max(1.5, Math.round((small ? 1.5 : Math.max(2, H / 420)) * dpr) / dpr);
 
-    // 꽃: 한자는 두 글자 사이에 크게, 영어는 이름 위에 걸치게
+    // 꽃: 이름이 옆에 있으면 화면 가득, 아래에 있으면 그 위에
     const cell = Math.max(3, Math.round(Math.max(small ? 2.4 : 4, small ? 0 : H / 190) * dpr)) / dpr;
     const free = wide && !small ? H : top + H * .06;
     box = Math.min(free * 1.36, W * (small ? 1.24 : .9));
@@ -262,7 +307,7 @@ void main(){
     gl.uniform3fv(u.uBg, rgb('intro-bg')); gl.uniform3fv(u.uDot, rgb('intro-dot')); gl.uniform3fv(u.uPage, rgb('bg')); gl.uniform3fv(u.uText, rgb('intro-text'));
     gl.uniform1f(u.uInvert, +get('intro-invert') || 0);
     gl.uniform2f(u.uSize, W, H); gl.uniform1f(u.uDpr, dpr); gl.uniform1f(u.uCell, cell);
-    gl.uniform1f(u.uBend, small ? 14 : 26);
+    gl.uniform1f(u.uBend, small ? 14 : 26); gl.uniform1f(u.uFine, fine); gl.uniform1f(u.uDeep, deep); const room = deep * 2 + 40; gl.uniform4f(u.uArea, area[0] - room, area[1] - room, area[2] + room, area[3] + room);
     draw();
   }
 
@@ -315,6 +360,8 @@ void main(){
     gl.useProgram(s.p); gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf); attrib(s.at.a, 2, 0, 0);
     gl.uniform2f(s.u.uCenter, snap(center[0]), snap(H * .46 + (center[1] - H * .46) * e));
     gl.uniform1f(s.u.uTime, still.matches ? 0 : last / 1000);
+    const sway = still.matches ? 0 : Math.sin(last / 2600);         // 꽃이 기우는 박자에 맞춰 두께가 보이는 쪽도 바뀐다
+    gl.uniform2f(s.u.uLean, -.62 - sway * .3, .7 + Math.cos(last / 3400) * .15);
     gl.uniform1f(s.u.uOut, out); gl.uniform1f(s.u.uBox, box * (1 + .45 * out * out));     // 다가오듯 커진다
     gl.uniform1f(s.u.uSink, (1 - ease(clamp(enter * 1.25 - .25)) + ease(clamp(out * 1.7 - .1))) * sinkMax);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -370,7 +417,7 @@ void main(){
   });
 
   setOut(leaving()); layout(); intro.classList.add('is-live'); play();
-  const fonts = Promise.all([document.fonts.load(NAMES.latin.font, 'YOUNGMIN'), document.fonts.load(NAMES.hanja.font, '英珉')]).catch(() => {});
+  const fonts = Promise.all([`700 100px ${SERIF}`, `700 100px ${SANS}`, `400 20px ${SANS}`].map(f => document.fonts.load(f, '박영민 Park Youngmin UI/UX Designer'))).catch(() => {});
   Promise.race([fonts, new Promise(r => setTimeout(r, 4000))]).then(() => { ready = true; layout(); });
   fonts.then(layout);
 })();
