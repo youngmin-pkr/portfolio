@@ -1,6 +1,6 @@
 // 인트로: 꽃잎이 말린 듯한 덩어리를 한 가지 색 점의 밀도(디더)로만 그린다
 // - 가운데부터 결이 한 겹씩 풀리며 로딩을 표시하고(000→100), 그대로 첫 화면으로 이어진다
-// - 덩어리는 커서 쪽으로 기울고 커서 아래가 부풀어 오른다. 커서가 지나간 자리는 보라로 물들었다가 빠진다
+// - 덩어리는 커서 쪽으로 기울고 커서 아래가 부풀어 오른다. 커서가 지나간 자리는 잠깐 밝아졌다가 돌아온다
 // - 스크롤하면 점들이 가운데부터 자라 화면을 본문 배경색으로 채우고, 그대로 다음 화면이 된다
 // - 색은 CSS 변수(--intro-*), 이름은 #intro의 data-name(latin | hanja)에서 읽는다
 // - WebGL이 없으면 CSS로 만든 이름(.intro__name)이 그대로 보인다
@@ -81,7 +81,7 @@ void main(){
 precision highp float;
 uniform vec2 uSize, uCenter, uCursor; uniform float uDpr, uCell, uBox, uBend, uSink, uInvert, uNear, uOut;
 uniform sampler2D uWave, uName, uBloom;
-uniform vec3 uBg, uDot, uText, uAccent, uPage;
+uniform vec3 uBg, uDot, uText, uPage;
 float b2(vec2 p){ p = mod(floor(p), 2.); return mod(3. * p.x + 2. * p.y - 4. * p.x * p.y + 4., 4.); }
 float b8(vec2 p){ return (16. * b2(p) + 4. * b2(floor(p / 2.)) + b2(floor(p / 4.)) + .5) / 64.; }
 void main(){
@@ -100,12 +100,12 @@ void main(){
   vec2 uv = (at + wc.xy * 10. - uCenter) / uBox + .5;
   vec4 b = vec4(0.);
   if (uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) b = texture2D(uBloom, vec2(uv.x, 1. - uv.y));
-  float on = 0., size = .5, alpha = 1., tint = 0.;
+  float on = 0., size = .5, alpha = 1.;
   if (b.a > .4) {
-    float v = clamp(b.r / b.a * (1. + reach * .22) + reach * .04 + crest * .25, 0., 1.);   // 커서가 닿은 곳은 밝아진다
+    float trail = smoothstep(.06, .6, texture2D(uWave, at / uSize).b);      // 커서가 지나간 자리는 점이 더 켜진다
+    float v = clamp(b.r / b.a * (1. + reach * .22 + trail * .55) + reach * .04 + trail * .1 + crest * .25, 0., 1.);
     v = mix(v, .06 + .94 * pow(1. - v, 1.25), uInvert);
     on = step(b8(id), v * 1.02);
-    tint = smoothstep(.06, .6, texture2D(uWave, at / uSize).b);   // 커서가 지나간 자리
     size = mix(.3, .47, v) + (cell < uCell ? .12 : 0.);
     c = uBg;
   } else {
@@ -113,11 +113,11 @@ void main(){
     float grid = cell < uCell ? 0. : step(mod(id.x, 6.), .5) * step(mod(id.y, 6.), .5);
     float v = crest * .8;
     on = max(grid, step(b8(id) + .04, v));
-    size = mix(.26, .4, v); alpha = mix(.3, .75, clamp(v * 2., 0., 1.)) * (1. - name); tint = smoothstep(.06, .6, texture2D(uWave, at / uSize).b);
+    size = mix(.26, .4, v); alpha = mix(.3, .75, clamp(v * 2., 0., 1.)) * (1. - name);
   }
   float aa = .7 / (cell * uDpr), d = length(f) - size;
-  c = mix(c, tint > b8(id.yx + 3.) ? uAccent : uDot, on * alpha * (1. - smoothstep(-aa, aa, d)));
-  // 다음 화면으로: 큼직한 점들이 자라 서로 붙으면서 본문 배경색이 된다. 꽃의 밝은 결부터 번지고, 막 자라는 점은 보라
+  c = mix(c, uDot, on * alpha * (1. - smoothstep(-aa, aa, d)));
+  // 다음 화면으로: 큼직한 점들이 자라 서로 붙으면서 본문 배경색이 된다. 꽃의 밝은 결부터 번진다
   if (uOut > 0.) {
     float cell3 = uCell * 3.;
     vec2 k = floor((px - uCenter) / cell3), mid = uCenter + (k + .5) * cell3;
@@ -126,8 +126,7 @@ void main(){
     float far = length(mid - uCenter) / length(max(uCenter, uSize - uCenter));
     float grow = clamp(uOut * 2.05 - .12 - far * .85 + (m.a > .4 ? m.r / m.a * .34 : 0.) - b8(k) * .08, 0., 1.);
     float r = grow * .78, soft = .7 / (cell3 * uDpr);
-    vec3 ink = mix(uAccent, uPage, smoothstep(.12, .62, grow));
-    c = mix(c, ink, step(.02, grow) * (1. - smoothstep(r - soft, r + soft, length((px - mid) / cell3))));
+    c = mix(c, uPage, step(.02, grow) * (1. - smoothstep(r - soft, r + soft, length((px - mid) / cell3))));
   }
   gl_FragColor = vec4(c, 1.);
 }`;
@@ -185,7 +184,7 @@ void main(){
         if (d < 1) now[j * gw + i] -= power * (.5 + .5 * Math.cos(Math.PI * d));
       }
   }
-  function warm(x, y, r, power) {                   // 커서가 지나간 자리를 물들인다
+  function warm(x, y, r, power) {                   // 커서가 지나간 자리를 남긴다
     const cx = x / GRID, cy = y / GRID;
     for (let j = Math.max(1, Math.floor(cy - r)); j <= Math.min(gh - 2, cy + r); j++)
       for (let i = Math.max(1, Math.floor(cx - r)); i <= Math.min(gw - 2, cx + r); i++) {
@@ -198,7 +197,7 @@ void main(){
       for (let i = 1, k = j * gw + 1; i < gw - 1; i++, k++)
         prev[k] = ((now[k - 1] + now[k + 1] + now[k - gw] + now[k + gw]) * .5 - prev[k]) * .975;
     [now, prev] = [prev, now];
-    for (let k = 0; k < heat.length; k++) heat[k] *= .966;      // 물든 색은 1.5초쯤에 걸쳐 빠진다
+    for (let k = 0; k < heat.length; k++) heat[k] *= .966;      // 남은 자리는 1.5초쯤에 걸쳐 사라진다
   }
   function uploadWave() {
     const to8 = v => Math.max(0, Math.min(255, 128 + v * 127));
@@ -261,7 +260,7 @@ void main(){
     const css = getComputedStyle(intro), get = v => css.getPropertyValue('--' + v).trim(), u = screenProg.u;
     const rgb = v => { const c = parseInt(get(v).slice(1), 16); return [c >> 16 & 255, c >> 8 & 255, c & 255].map(c => c / 255); };
     gl.useProgram(screenProg.p);
-    gl.uniform3fv(u.uBg, rgb('intro-bg')); gl.uniform3fv(u.uDot, rgb('intro-dot')); gl.uniform3fv(u.uAccent, rgb('intro-accent')); gl.uniform3fv(u.uPage, rgb('bg')); gl.uniform3fv(u.uText, rgb('intro-text'));
+    gl.uniform3fv(u.uBg, rgb('intro-bg')); gl.uniform3fv(u.uDot, rgb('intro-dot')); gl.uniform3fv(u.uPage, rgb('bg')); gl.uniform3fv(u.uText, rgb('intro-text'));
     gl.uniform1f(u.uInvert, +get('intro-invert') || 0);
     gl.uniform2f(u.uSize, W, H); gl.uniform1f(u.uDpr, dpr); gl.uniform1f(u.uCell, cell);
     gl.uniform1f(u.uBend, small ? 14 : 26);
