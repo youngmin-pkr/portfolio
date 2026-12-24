@@ -1,6 +1,6 @@
 // 인트로: 꽃잎이 말린 듯한 덩어리를 한 가지 색 점의 밀도(디더)로만 그린다
 // - 가운데부터 결이 한 겹씩 풀리며 로딩을 표시하고(000→100), 그대로 첫 화면으로 이어진다
-// - 덩어리는 커서 쪽으로 기울고 커서 아래가 부풀어 오른다. 커서가 지나간 자리는 잠깐 밝아졌다가 돌아온다
+// - 커서가 닿은 곳은 점들이 흩어져 모양이 흐트러지고, 커서가 떠나면 제 모양을 찾는다
 // - 스크롤하면 점들이 가운데부터 자라 화면을 본문 배경색으로 채우고, 그대로 다음 화면이 된다
 // - 색은 CSS 변수(--intro-*), 이름은 #intro의 data-name(latin | hanja)에서 읽는다
 // - WebGL이 없으면 CSS로 만든 이름(.intro__name)이 그대로 보인다
@@ -25,7 +25,7 @@
   const FLOWER_VERT = `
 precision highp float;
 attribute vec3 aDir;
-uniform float uLoad, uTime, uSize, uPushOn; uniform vec2 uTurn, uPush;
+uniform float uLoad, uTime, uSize; uniform vec2 uTurn;
 varying vec3 vN, vP; varying float vH;
 float hash(vec3 p){ p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x){
@@ -52,8 +52,6 @@ vec3 place(vec3 d, out float h){
   float cy = cos(uTurn.x), sy = sin(uTurn.x), cx = cos(uTurn.y), sx = sin(uTurn.y);
   p = vec3(cy * p.x + sy * p.z, p.y, -sy * p.x + cy * p.z);
   p = vec3(p.x, cx * p.y - sx * p.z, sx * p.y + cx * p.z);
-  vec2 to = p.xy - uPush; float push = uPushOn * exp(-dot(to, to) * 5.) * smoothstep(-.3, .4, p.z);
-  p.z += push * .3; p.xy += to * push * .28;                                    // 커서 쪽으로 부풀어 오른다
   return p;
 }
 void main(){
@@ -79,43 +77,44 @@ void main(){
   const VERT = 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }';
   const FRAG = `
 precision highp float;
-uniform vec2 uSize, uCenter, uCursor; uniform float uDpr, uCell, uBox, uBend, uSink, uInvert, uNear, uOut;
+uniform vec2 uSize, uCenter; uniform float uDpr, uCell, uBox, uBend, uSink, uInvert, uOut, uTime;
 uniform sampler2D uWave, uName, uBloom;
 uniform vec3 uBg, uDot, uText, uPage;
 float b2(vec2 p){ p = mod(floor(p), 2.); return mod(3. * p.x + 2. * p.y - 4. * p.x * p.y + 4., 4.); }
+float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float b8(vec2 p){ return (16. * b2(p) + 4. * b2(floor(p / 2.)) + b2(floor(p / 4.)) + .5) / 64.; }
 void main(){
   vec2 px = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;
   vec3 w = texture2D(uWave, px / uSize).rgb * 2. - 1.0039;
   float name = texture2D(uName, (px + w.xy * uBend - vec2(0., uSink)) / uSize).a;   // uSink: 이름이 아래에서 올라온다
   vec3 c = mix(uBg, uText, name);
-  // 커서 근처에서는 점이 절반 크기로 촘촘해진다. 경계는 디더로 섞는다
-  vec2 big = floor((px - uCenter) / uCell);
-  float reach = uNear * (1. - smoothstep(.35, 1., length(uCenter + (big + .5) * uCell - uCursor) / (uBox * .2)));
-  float cell = reach > b8(big) ? uCell * .5 : uCell;
-  vec2 g = (px - uCenter) / cell, id = floor(g), f = fract(g) - .5;
-  vec2 at = uCenter + (id + .5) * cell;
+  vec2 id = floor((px - uCenter) / uCell), f = fract((px - uCenter) / uCell) - .5;
+  vec2 at = uCenter + (id + .5) * uCell;
   vec3 wc = texture2D(uWave, at / uSize).rgb * 2. - 1.0039;
   float crest = clamp((wc.x * .6 + wc.y * .8) * 1.5, 0., 1.);
-  vec2 uv = (at + wc.xy * 10. - uCenter) / uBox + .5;
+  // 흐트러짐: 점마다 다른 방향으로 엉뚱한 곳을 비춘다. 세기(mess)가 줄면 저절로 제자리를 찾는다
+  float mess = texture2D(uWave, at / uSize).b; mess *= mess * (3. - 2. * mess);
+  float ang = hash(id) * 6.2832;
+  vec2 curl = vec2(sin(at.y * .021 + uTime * .9) + sin(at.x * .013 - uTime * .6), cos(at.x * .019 - uTime * .8) + sin(at.y * .015 + uTime * .5));
+  vec2 off = (vec2(cos(ang), sin(ang)) * (.25 + hash(id + 7.) * .9) * .2 + curl * .05) * mess;
+  vec2 uv = (at + wc.xy * 10. - uCenter) / uBox + off + .5;
   vec4 b = vec4(0.);
   if (uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) b = texture2D(uBloom, vec2(uv.x, 1. - uv.y));
   float on = 0., size = .5, alpha = 1.;
   if (b.a > .4) {
-    float trail = smoothstep(.06, .6, texture2D(uWave, at / uSize).b);      // 커서가 지나간 자리는 점이 더 켜진다
-    float v = clamp(b.r / b.a * (1. + reach * .22 + trail * .55) + reach * .04 + trail * .1 + crest * .25, 0., 1.);
+    float v = clamp(b.r / b.a * (1. - .3 * mess) + crest * .25, 0., 1.);
     v = mix(v, .06 + .94 * pow(1. - v, 1.25), uInvert);
     on = step(b8(id), v * 1.02);
-    size = mix(.3, .47, v) + (cell < uCell ? .12 : 0.);
+    size = mix(.3, .47, v);
     c = uBg;
   } else {
     // 배경: 드문드문 놓인 희미한 점 + 물결 마루
-    float grid = cell < uCell ? 0. : step(mod(id.x, 6.), .5) * step(mod(id.y, 6.), .5);
+    float grid = step(mod(id.x, 6.), .5) * step(mod(id.y, 6.), .5);
     float v = crest * .8;
     on = max(grid, step(b8(id) + .04, v));
     size = mix(.26, .4, v); alpha = mix(.3, .75, clamp(v * 2., 0., 1.)) * (1. - name);
   }
-  float aa = .7 / (cell * uDpr), d = length(f) - size;
+  float aa = .7 / (uCell * uDpr), d = length(f) - size;
   c = mix(c, uDot, on * alpha * (1. - smoothstep(-aa, aa, d)));
   // 다음 화면으로: 큼직한 점들이 자라 서로 붙으면서 본문 배경색이 된다. 꽃의 밝은 결부터 번진다
   if (uOut > 0.) {
@@ -184,12 +183,12 @@ void main(){
         if (d < 1) now[j * gw + i] -= power * (.5 + .5 * Math.cos(Math.PI * d));
       }
   }
-  function warm(x, y, r, power) {                   // 커서가 지나간 자리를 남긴다
+  function warm(x, y, r, power) {                   // 커서가 닿은 자리를 흐트러뜨린다
     const cx = x / GRID, cy = y / GRID;
     for (let j = Math.max(1, Math.floor(cy - r)); j <= Math.min(gh - 2, cy + r); j++)
       for (let i = Math.max(1, Math.floor(cx - r)); i <= Math.min(gw - 2, cx + r); i++) {
         const d = Math.hypot(i - cx, j - cy) / r, k = j * gw + i;
-        if (d < 1) heat[k] = Math.max(heat[k], power * (1 - d * d));
+        if (d < 1) heat[k] += Math.max(0, power * (1 - d * d) - heat[k]) * .3;
       }
   }
   function step() {
@@ -197,7 +196,7 @@ void main(){
       for (let i = 1, k = j * gw + 1; i < gw - 1; i++, k++)
         prev[k] = ((now[k - 1] + now[k + 1] + now[k - gw] + now[k + gw]) * .5 - prev[k]) * .975;
     [now, prev] = [prev, now];
-    for (let k = 0; k < heat.length; k++) heat[k] *= .966;      // 남은 자리는 1.5초쯤에 걸쳐 사라진다
+    for (let k = 0; k < heat.length; k++) heat[k] *= .97;       // 떠난 자리는 1~2초에 걸쳐 제 모양을 찾는다
   }
   function uploadWave() {
     const to8 = v => Math.max(0, Math.min(255, 128 + v * 127));
@@ -271,7 +270,7 @@ void main(){
   const count = intro.querySelector('.intro__load');
   const LOAD = 2800, ENTER = 1200;                  // 꽃잎이 다 피는 시간, 첫 화면으로 넘어가는 시간(ms)
   let load = 0, enter = 0, ready = false, last = 0, rest = 0, nextDrop = 0, raf = 0, seen = true, out = 0;
-  const pull = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, px: 0, py: 0, cx: 0, cy: 0, near: 0, on: false };   // 커서를 따라가는 용수철
+  const mouse = { x: 0, y: 0, on: false };
   function finish() {
     load = enter = 1; intro.classList.add('is-in');
     try { sessionStorage.setItem('intro', '1'); } catch {}
@@ -306,9 +305,8 @@ void main(){
     attrib(f.at.aDir, 3, 0, 0);
     gl.uniform1f(f.u.uLoad, load); gl.uniform1f(f.u.uTime, still.matches ? 0 : last / 1000);
     gl.uniform1f(f.u.uSize, (.5 + .5 * e) * SCALE);
-    gl.uniform2f(f.u.uTurn, pull.x * .55 - .25 + out * .5, pull.y * .5 + .3 - out * .35);
-    gl.uniform2f(f.u.uPush, pull.px, pull.py); gl.uniform1f(f.u.uPushOn, pull.near * e);
-    gl.uniform3f(f.u.uLight, 1.3 + pull.x * 1.6, 1.4 - pull.y * 1.6, 1.15);
+    gl.uniform2f(f.u.uTurn, Math.sin(last / 2600) * .16 - .25 + out * .5, Math.cos(last / 3400) * .1 + .3 - out * .35);
+    gl.uniform3f(f.u.uLight, 1.3, 1.4, 1.15);
     gl.drawElements(gl.TRIANGLES, index.length, gl.UNSIGNED_SHORT, 0);
     // 2) 점으로 바꿔 화면에
     const s = screenProg;
@@ -316,7 +314,7 @@ void main(){
     gl.disableVertexAttribArray(f.at.aDir);
     gl.useProgram(s.p); gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf); attrib(s.at.a, 2, 0, 0);
     gl.uniform2f(s.u.uCenter, snap(center[0]), snap(H * .46 + (center[1] - H * .46) * e));
-    gl.uniform2f(s.u.uCursor, pull.cx, pull.cy); gl.uniform1f(s.u.uNear, pull.near * e);
+    gl.uniform1f(s.u.uTime, still.matches ? 0 : last / 1000);
     gl.uniform1f(s.u.uOut, out); gl.uniform1f(s.u.uBox, box * (1 + .45 * out * out));     // 다가오듯 커진다
     gl.uniform1f(s.u.uSink, (1 - ease(clamp(enter * 1.25 - .25)) + ease(clamp(out * 1.7 - .1))) * sinkMax);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -336,13 +334,9 @@ void main(){
       enter = Math.min(1, enter + dt / ENTER);
       if (enter === 1) finish();
     } else if (t > nextDrop) { drop(center[0], center[1], 8, .7); nextDrop = t + 5000; }      // 가만히 있어도 물결이 번진다
-    // 커서가 없으면 천천히 고개를 돌린다
-    const gx = pull.on ? pull.tx : Math.sin(t / 2600) * .35, gy = pull.on ? pull.ty : Math.cos(t / 3400) * .25;
-    pull.vx += ((gx * enter - pull.x) * 60 - pull.vx * 11) * k; pull.vy += ((gy * enter - pull.y) * 60 - pull.vy * 11) * k;
-    pull.x += pull.vx * k; pull.y += pull.vy * k;
+    if (mouse.on) warm(mouse.x, mouse.y, box * .24 / GRID, 1);   // 커서가 머무는 동안은 계속 흐트러져 있다
     const goal = leaving();
     setOut(Math.abs(goal - out) < .002 ? goal : out + (goal - out) * Math.min(1, k * 14));
-    pull.near += ((pull.on ? 1 : 0) - pull.near) * Math.min(1, k * 5);
     draw();
     raf = requestAnimationFrame(frame);
   }
@@ -355,18 +349,15 @@ void main(){
     const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (from && e.type === 'pointermove') {
       const d = Math.hypot(x - from[0], y - from[1]), n = Math.max(1, Math.ceil(d / 14));
-      for (let i = 1; i <= n; i++) warm(from[0] + (x - from[0]) * i / n, from[1] + (y - from[1]) * i / n, box * .13 / GRID, Math.min(1, .45 + d * .05));
+      for (let i = 1; i <= n; i++) warm(from[0] + (x - from[0]) * i / n, from[1] + (y - from[1]) * i / n, box * .2 / GRID, .9);
       for (let i = 1; i <= n; i++) drop(from[0] + (x - from[0]) * i / n, from[1] + (y - from[1]) * i / n, 3.6, Math.min(.2, .04 + d * .005));
-    } else if (e.type === 'pointerdown') { drop(x, y, 5, 1.1); warm(x, y, box * .2 / GRID, 1); }
+    } else if (e.type === 'pointerdown') drop(x, y, 5, 1.1);
     from = [x, y];
-    const dx = (x - center[0]) / Math.min(W * .4, 460), dy = (y - center[1]) / Math.min(H * .5, 460), d = Math.max(1, Math.hypot(dx, dy));
-    pull.tx = dx / d; pull.ty = dy / d; pull.on = true;
-    pull.cx = x; pull.cy = y;
-    pull.px = (x - center[0]) / (box / 2 * SCALE); pull.py = -(y - center[1]) / (box / 2 * SCALE);
+    mouse.x = x; mouse.y = y; mouse.on = true;
   }
   intro.addEventListener('pointermove', stir, { passive: true });
   intro.addEventListener('pointerdown', stir, { passive: true });
-  for (const type of ['pointerleave', 'pointercancel']) intro.addEventListener(type, () => { from = null; pull.on = false; });
+  for (const type of ['pointerleave', 'pointercancel']) intro.addEventListener(type, () => { from = null; mouse.on = false; });
 
   new ResizeObserver(layout).observe(intro);
   addEventListener('introchange', layout);
