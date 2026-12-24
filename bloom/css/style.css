@@ -5,20 +5,21 @@
   --ink-2: #414145;
   --muted: #5E5E64;
   --line: #DFDFDF;
-  --bloom: #C4A2A8;       /* 꽃잎 도형 전용 */
-  --bloom-text: #7C4C57;  /* 英/Bloom 강조 글자 */
-  --bloom-label: #6B414B;
-  --bloom-soft: #F1ECEC;
+  --bloom: #A995E6;       /* 꽃잎 도형 전용 */
+  --bloom-text: #5B3FB8;  /* 英/Bloom 강조 글자 */
+  --bloom-label: #4E379C;
+  --bloom-soft: #EFECF8;
   --jade: #A9B0AD;
   --jade-deep: #2C3431;
   --jade-ink: #1B1B1D;
   --jade-soft: #EEEFEE;
 
-  /* 인트로: 배경, 점, 이름. invert는 밝은 배경에 어두운 점을 쓸 때 1 */
+  /* 인트로: 배경, 점, 이름, 커서가 지나간 자리(accent). invert는 밝은 배경에 어두운 점을 쓸 때 1 */
   --intro-bg: #101011;
   --intro-dot: #EDEBE7;
   --intro-text: #EDEBE7;
   --intro-invert: 0;
+  --intro-accent: #9A7BFF;
 
   --font-sans: 'IBM Plex Sans KR', system-ui, sans-serif;
   --font-serif: 'Noto Serif KR', serif;
@@ -51,7 +52,7 @@ img, svg { display: block; max-width: 100%; }
 .flower, .stone { overflow: visible; width: 100%; height: auto; }
 .vein { fill: none; stroke: #fff; stroke-opacity: .45; stroke-width: 2; stroke-linecap: round; }
 .flower__core { fill: var(--bg); }
-.stamen { stroke: #6B414B; stroke-width: 2; stroke-linecap: round; }
+.stamen { stroke: #4E379C; stroke-width: 2; stroke-linecap: round; }
 .petal { filter: drop-shadow(0 6px 10px rgba(140, 20, 70, .16)); }
 .grain { fill: none; stroke: #fff; stroke-opacity: .34; stroke-width: 9; stroke-linecap: round; }
 .grain--thin { stroke-width: 3; stroke-opacity: .28; }
@@ -81,7 +82,7 @@ img, svg { display: block; max-width: 100%; }
 .is-in .intro__row { transition: opacity .6s .5s; }
 .is-live:not(.is-in) .intro__row { opacity: 0; }
 .intro__load { display: none; position: absolute; left: 0; right: 0; bottom: 15%; margin: 0; text-align: center; font-size: 15px; transition: opacity .3s; }
-.is-live .intro__load { display: block; }
+.is-live .intro__load { display: block; color: var(--intro-accent); }
 .is-in .intro__load { opacity: 0; }
 .intro__row a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; text-decoration: none; }
 

@@ -1,6 +1,6 @@
-// 인트로: 3D 꽃을 한 가지 색 점의 밀도(디더)로만 그린다
-// - 꽃잎이 한 장씩 피며 로딩을 표시하고(000→100), 다 핀 꽃이 그대로 첫 화면으로 이어진다
-// - 꽃은 커서 쪽으로 기울고, 커서 가까운 꽃잎은 밀려난다. 커서가 지나간 자리는 점들이 물결친다
+// 인트로: 꽃잎이 말린 듯한 덩어리를 한 가지 색 점의 밀도(디더)로만 그린다
+// - 가운데부터 결이 한 겹씩 풀리며 로딩을 표시하고(000→100), 그대로 첫 화면으로 이어진다
+// - 덩어리는 커서 쪽으로 기울고 커서 아래가 부풀어 오른다. 커서가 지나간 자리는 보라로 물들었다가 빠진다
 // - 색은 CSS 변수(--intro-*), 이름은 #intro의 data-name(latin | hanja)에서 읽는다
 // - WebGL이 없으면 CSS로 만든 이름(.intro__name)이 그대로 보인다
 (() => {
@@ -18,59 +18,58 @@
   const ease = v => v * v * (3 - 2 * v);
 
   /* ---------- 셰이더 ---------- */
-  // 1) 꽃: 꽃잎 하나는 휘어진 띠. 위치를 세 번 계산해 법선을 구한다
+  // 1) 덩어리: 공 하나를 꽃잎이 접힌 듯한 주름으로 부풀린다. 꽃잎을 따로 그리지 않는다
   const FLOWER_VERT = `
 precision highp float;
-attribute vec2 aUv;       // x: 가로(-1~1), y: 세로(0~1)
-attribute vec4 aPetal;    // 각도, 길이, 너비, 순서(0~1)
-attribute vec4 aShape;    // 밑동 각도, 휘는 정도, 오목함, 씨앗값
-uniform float uLoad, uTime, uSize; uniform vec2 uTurn, uPush; uniform float uPushOn;
-varying vec3 vN; varying float vT, vS, vIn; varying vec3 vP;
-vec3 place(vec2 uv, float g){
-  float s = uv.x, t = uv.y, seed = aShape.w;
-  float len = aPetal.y * (.25 + .75 * g);
-  float p0 = aShape.x * g, k = aShape.y * g + .001;
-  p0 += .035 * sin(uTime * .9 + seed * 6.28) * g;
-  float phi = p0 + k * t;
-  vec2 arc = len * vec2(cos(p0) - cos(phi), sin(phi) - sin(p0)) / k;       // 반지름, 높이
-  float w = aPetal.z * g * (pow(sin(3.1416 * pow(t * .97 + .02, 1.12)), .88) * .96 + .04);
-  w *= 1. - .05 * smoothstep(.75, 1., t) * cos(s * 7. + seed * 9.);
-  vec2 n = vec2(-cos(phi), sin(phi));
-  float up = aShape.z * s * s * w + .018 * t * t * sin(s * 4.2 + seed * 20.) * aPetal.y;   // 오목하게 + 가장자리 물결
-  vec2 rz = arc + n * up + vec2(.05, 0.);
-  float side = s * w;
-  float a = aPetal.x - (1. - g) * .8, c = cos(a), d = sin(a);
-  vec3 p = vec3(c * rz.x - d * side, d * rz.x + c * side, rz.y - .22);
+attribute vec3 aDir;
+uniform float uLoad, uTime, uSize, uPushOn; uniform vec2 uTurn, uPush;
+varying vec3 vN, vP; varying float vH;
+float hash(vec3 p){ p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float noise(vec3 x){
+  vec3 i = floor(x), f = fract(x); f = f * f * f * (f * (f * 6. - 15.) + 10.);
+  return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z) * 2. - 1.;
+}
+// 높이: 중심에서 바깥으로 말려 나가는 한 줄기 결. 로딩하는 동안 안쪽부터 한 겹씩 풀린다
+float height(vec3 d, out float tone){
+  vec3 q = normalize(d + .13 * vec3(noise(d * 1.5 + uTime * .1), noise(d * 1.5 + 7.3), noise(d * 1.5 + 13.1 - uTime * .08)));
+  float t = acos(clamp(q.z, -1., 1.)), a = atan(q.y, q.x) / 6.28318;
+  float p = a + 4.3 * pow(t / 1.75, .85), x = fract(p), along = floor(p) - a;      // along: 줄기를 따라간 거리(바퀴)
+  float lip = pow(x, 1.4) * (1. - smoothstep(.84, 1., x));
+  float petal = .3 + .7 * pow(abs(cos(along * 3.14159 * 2.35 + .5)), .7);                          // 한 바퀴에 두세 번 끊겨 꽃잎처럼 보인다
+  float n = (floor(uLoad * 9.) + smoothstep(0., .8, fract(uLoad * 9.))) / 9.;
+  float g = smoothstep(0., .5, n * 5.9 - along - .5);
+  tone = g * mix(.3, 1., petal) * pow(x, 1.5) * (1. - smoothstep(.9, 1., x)) + .05;
+  return g * lip * petal * smoothstep(0., .4, t) * (1. - .6 * smoothstep(1.7, 2.6, t)) * .56;
+}
+vec3 place(vec3 d, out float h){
+  float up = height(d, h);
+  float r = mix(.4, .78, uLoad) + up * .8 + .1 * noise(d * 1.3 + 3. + uTime * .12);
+  vec3 p = d * r * vec3(1.02, .98, .82);
   float cy = cos(uTurn.x), sy = sin(uTurn.x), cx = cos(uTurn.y), sx = sin(uTurn.y);
   p = vec3(cy * p.x + sy * p.z, p.y, -sy * p.x + cy * p.z);
   p = vec3(p.x, cx * p.y - sx * p.z, sx * p.y + cx * p.z);
-  vec2 to = p.xy - uPush; float push = uPushOn * exp(-dot(to, to) * 7.);
-  p.xy += to * push * .4; p.z -= push * .12;
+  vec2 to = p.xy - uPush; float push = uPushOn * exp(-dot(to, to) * 5.) * smoothstep(-.3, .4, p.z);
+  p.z += push * .3; p.xy += to * push * .28;                                    // 커서 쪽으로 부풀어 오른다
   return p;
 }
 void main(){
-  float g = clamp((uLoad - aPetal.w * .86) / .14, 0., 1.);
-  g = 1. - pow(1. - g, 3.);
-  vec3 p = place(aUv, g);
-  vec3 q = place(aUv + vec2(.04, 0.), g) - place(aUv - vec2(.04, 0.), g);
-  vec3 r = place(aUv + vec2(0., .02), g) - place(aUv - vec2(0., .02), g);
-  vN = cross(q, r); vT = aUv.y; vS = aUv.x; vIn = smoothstep(.7, 1., aPetal.w); vP = p;
-  float pers = 1. / (1. - p.z * .22);
-  gl_Position = g < .01 ? vec4(2., 2., 2., 1.) : vec4(p.xy * uSize * pers, -p.z * .5, 1.);
+  float h, x; vec3 d = normalize(aDir);
+  vec3 u = normalize(cross(d, abs(d.y) < .9 ? vec3(0,1,0) : vec3(1,0,0))), w = cross(d, u);
+  vec3 p = place(d, h), a = place(normalize(d + u * .014), x), b = place(normalize(d + w * .014), x);
+  vN = cross(a - p, b - p); if (dot(vN, p) < 0.) vN = -vN;
+  vP = p; vH = h;
+  gl_Position = vec4(p.xy * uSize / (1. - p.z * .2), -p.z * .4, 1.);
 }`;
   const FLOWER_FRAG = `
 precision highp float;
-varying vec3 vN; varying float vT, vS, vIn; varying vec3 vP;
+varying vec3 vN, vP; varying float vH;
 uniform vec3 uLight;
 void main(){
-  vec3 n = normalize(vN); if (n.z < 0.) n = -n;
-  vec3 l = normalize(uLight - vP * .6);
-  float d = max(dot(n, l) * .75 + .25, 0.);
-  float tip = smoothstep(.12, .98, vT);                    // 밑동은 그늘, 끝은 밝게: 꽃잎이 겹친 순서가 보인다
-  float edge = 1. - .5 * smoothstep(.72, 1., abs(vS)) * (1. - tip * .6);
-  float vein = 1. - .22 * exp(-vS * vS * 60.) * (1. - tip);
-  d = mix(d, max(d, .72), vIn);                            // 꽃 한가운데 봉오리는 어둠에 묻히지 않게
-  float v = (.05 + .12 * vIn + 1.1 * pow(tip, 1.25)) * pow(d, 1.35) * edge * vein;
+  vec3 n = normalize(vN), l = normalize(uLight - vP * .5);
+  float d = clamp(dot(n, l) * .6 + .4, 0., 1.);
+  float side = smoothstep(-1.15, .55, dot(vP, normalize(uLight)));                // 빛 반대쪽은 어둠 속으로 사라진다
+  float v = pow(vH, 1.1) * pow(d, 1.25) * side * 2.15;
   gl_FragColor = vec4(vec3(clamp(v, 0., 1.)), 1.);
 }`;
   // 2) 화면: 한 칸에 점 하나. 켜질지 말지는 8×8 디더 문턱값으로 정한다
@@ -79,7 +78,7 @@ void main(){
 precision highp float;
 uniform vec2 uSize, uCenter, uCursor; uniform float uDpr, uCell, uBox, uBend, uSink, uInvert, uNear;
 uniform sampler2D uWave, uName, uBloom;
-uniform vec3 uBg, uDot, uText;
+uniform vec3 uBg, uDot, uText, uAccent;
 float b2(vec2 p){ p = mod(floor(p), 2.); return mod(3. * p.x + 2. * p.y - 4. * p.x * p.y + 4., 4.); }
 float b8(vec2 p){ return (16. * b2(p) + 4. * b2(floor(p / 2.)) + b2(floor(p / 4.)) + .5) / 64.; }
 void main(){
@@ -98,11 +97,12 @@ void main(){
   vec2 uv = (at + wc.xy * 10. - uCenter) / uBox + .5;
   vec4 b = vec4(0.);
   if (uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) b = texture2D(uBloom, vec2(uv.x, 1. - uv.y));
-  float on = 0., size = .5, alpha = 1.;
+  float on = 0., size = .5, alpha = 1., tint = 0.;
   if (b.a > .4) {
-    float v = clamp(b.r / b.a * (1. + reach * .7) + reach * .1 + crest * .25, 0., 1.);   // 커서가 닿은 곳은 밝아진다
+    float v = clamp(b.r / b.a * (1. + reach * .22) + reach * .04 + crest * .25, 0., 1.);   // 커서가 닿은 곳은 밝아진다
     v = mix(v, .06 + .94 * pow(1. - v, 1.25), uInvert);
     on = step(b8(id), v * 1.02);
+    tint = smoothstep(.06, .6, texture2D(uWave, at / uSize).b);   // 커서가 지나간 자리
     size = mix(.3, .47, v) + (cell < uCell ? .12 : 0.);
     c = uBg;
   } else {
@@ -110,10 +110,10 @@ void main(){
     float grid = cell < uCell ? 0. : step(mod(id.x, 6.), .5) * step(mod(id.y, 6.), .5);
     float v = crest * .8;
     on = max(grid, step(b8(id) + .04, v));
-    size = mix(.26, .4, v); alpha = mix(.3, .75, clamp(v * 2., 0., 1.)) * (1. - name);
+    size = mix(.26, .4, v); alpha = mix(.3, .75, clamp(v * 2., 0., 1.)) * (1. - name); tint = smoothstep(.06, .6, texture2D(uWave, at / uSize).b);
   }
   float aa = .7 / (cell * uDpr), d = length(f) - size;
-  c = mix(c, uDot, on * alpha * (1. - smoothstep(-aa, aa, d)));
+  c = mix(c, tint > b8(id.yx + 3.) ? uAccent : uDot, on * alpha * (1. - smoothstep(-aa, aa, d)));
   gl_FragColor = vec4(c, 1.);
 }`;
 
@@ -133,27 +133,13 @@ void main(){
   }
   const flowerProg = program(FLOWER_VERT, FLOWER_FRAG), screenProg = program(VERT, FRAG);
 
-  /* ---------- 꽃잎 메시 ---------- */
-  const LAYERS = [ // 꽃잎 수, 길이, 너비, 밑동 각도, 휘는 정도, 오목함
-    [9, 1.04, .3, 1.3, .22, .22], [9, .93, .29, 1.12, .24, .28], [8, .8, .27, .93, .25, .34], [7, .66, .24, .74, .24, .42],
-    [6, .52, .2, .54, .2, .5], [5, .38, .16, .33, .12, .6], [3, .27, .12, .12, 0, .7],
-  ];
-  const verts = [], index = [], NX = 12, NY = 18;
-  const total = LAYERS.reduce((s, l) => s + l[0], 0);
-  let order = 0;
-  LAYERS.forEach(([n, len, wid, p0, k, cup], l) => {
-    for (let i = 0; i < n; i++, order++) {
-      const seed = (Math.sin(order * 12.9898) * 43758.5453 % 1 + 1) % 1, base = verts.length / 10;
-      const ang = Math.PI / 2 - (i / n + (l % 2) * .5 / n + l * .02) * Math.PI * 2 + (seed - .5) * .09;
-      const L = len * (.93 + seed * .12);
-      for (let y = 0; y <= NY; y++) for (let x = 0; x <= NX; x++)
-        verts.push(x / NX * 2 - 1, y / NY, ang, L, wid, order / (total - 1), p0 + (seed - .5) * .08, k, cup, seed);
-      for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
-        const a = base + y * (NX + 1) + x, b = a + NX + 1;
-        index.push(a, a + 1, b, a + 1, b + 1, b);
-      }
-    }
-  });
+  /* ---------- 공 메시 ---------- */
+  const verts = [], index = [], NX = 230, NY = 150;
+  for (let y = 0; y <= NY; y++) for (let x = 0; x <= NX; x++) {
+    const t = y / NY * Math.PI, a = x / NX * Math.PI * 2;
+    verts.push(Math.sin(t) * Math.cos(a), Math.sin(t) * Math.sin(a), Math.cos(t));
+    if (x < NX && y < NY) { const i = y * (NX + 1) + x, j = i + NX + 1; index.push(i, i + 1, j, i + 1, j + 1, j); }
+  }
   const buffer = (type, data) => { const b = gl.createBuffer(); gl.bindBuffer(type, b); gl.bufferData(type, data, gl.STATIC_DRAW); return b; };
   const petalBuf = buffer(gl.ARRAY_BUFFER, new Float32Array(verts));
   const quadBuf = buffer(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]));
@@ -175,7 +161,7 @@ void main(){
 
   /* ---------- 물결 ---------- */
   const GRID = 9;                                   // 격자 한 칸(px)
-  let W = 0, H = 0, gw = 0, gh = 0, now, prev, bytes;
+  let W = 0, H = 0, gw = 0, gh = 0, now, prev, heat, bytes;
   function drop(x, y, r, power) {                   // 화면 좌표에 물방울
     const cx = x / GRID, cy = y / GRID;
     for (let j = Math.max(1, Math.floor(cy - r)); j <= Math.min(gh - 2, cy + r); j++)
@@ -184,11 +170,20 @@ void main(){
         if (d < 1) now[j * gw + i] -= power * (.5 + .5 * Math.cos(Math.PI * d));
       }
   }
+  function warm(x, y, r, power) {                   // 커서가 지나간 자리를 물들인다
+    const cx = x / GRID, cy = y / GRID;
+    for (let j = Math.max(1, Math.floor(cy - r)); j <= Math.min(gh - 2, cy + r); j++)
+      for (let i = Math.max(1, Math.floor(cx - r)); i <= Math.min(gw - 2, cx + r); i++) {
+        const d = Math.hypot(i - cx, j - cy) / r, k = j * gw + i;
+        if (d < 1) heat[k] = Math.max(heat[k], power * (1 - d * d));
+      }
+  }
   function step() {
     for (let j = 1; j < gh - 1; j++)
       for (let i = 1, k = j * gw + 1; i < gw - 1; i++, k++)
         prev[k] = ((now[k - 1] + now[k + 1] + now[k - gw] + now[k + gw]) * .5 - prev[k]) * .975;
     [now, prev] = [prev, now];
+    for (let k = 0; k < heat.length; k++) heat[k] *= .966;      // 물든 색은 1.5초쯤에 걸쳐 빠진다
   }
   function uploadWave() {
     const to8 = v => Math.max(0, Math.min(255, 128 + v * 127));
@@ -196,6 +191,7 @@ void main(){
       for (let i = 1, k = j * gw + 1; i < gw - 1; i++, k++) {
         bytes[k * 4] = to8(now[k + 1] - now[k - 1]);
         bytes[k * 4 + 1] = to8(now[k + gw] - now[k - gw]);
+        bytes[k * 4 + 2] = heat[k] * 255;
       }
     gl.activeTexture(gl.TEXTURE0);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gw, gh, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
@@ -211,9 +207,9 @@ void main(){
     const w2 = Math.ceil(W / GRID) + 1, h2 = Math.ceil(H / GRID) + 1;
     if (w2 !== gw || h2 !== gh) {
       gw = w2; gh = h2;
-      now = new Float32Array(gw * gh); prev = new Float32Array(gw * gh);
+      now = new Float32Array(gw * gh); prev = new Float32Array(gw * gh); heat = new Float32Array(gw * gh);
       bytes = new Uint8Array(gw * gh * 4).fill(128);
-      for (let k = 3; k < bytes.length; k += 4) bytes[k] = 255;
+      for (let k = 3; k < bytes.length; k += 4) { bytes[k] = 255; bytes[k - 1] = 0; }
     }
 
     // 이름: 가늘게, 화면 아래에
@@ -232,9 +228,9 @@ void main(){
     sinkMax = H - top + 24;
 
     // 꽃: 한자는 두 글자 사이에 크게, 영어는 이름 위에 걸치게
-    const cell = Math.max(3, Math.round(Math.max(small ? 3 : 4, H / 190) * dpr)) / dpr;
+    const cell = Math.max(3, Math.round(Math.max(small ? 2.4 : 4, small ? 0 : H / 190) * dpr)) / dpr;
     const free = wide && !small ? H : top + H * .06;
-    box = Math.min(free * 1.36, W * (small ? 1.42 : .9));
+    box = Math.min(free * 1.36, W * (small ? 1.24 : .9));
     center = [W / 2, free * (small ? .52 : .5)];
     const n = Math.min(1024, Math.round(box / cell * 2));   // 점 하나에 2×2 표본
     if (n !== res) {
@@ -250,7 +246,7 @@ void main(){
     const css = getComputedStyle(intro), get = v => css.getPropertyValue('--intro-' + v).trim(), u = screenProg.u;
     const rgb = v => { const c = parseInt(get(v).slice(1), 16); return [c >> 16 & 255, c >> 8 & 255, c & 255].map(c => c / 255); };
     gl.useProgram(screenProg.p);
-    gl.uniform3fv(u.uBg, rgb('bg')); gl.uniform3fv(u.uDot, rgb('dot')); gl.uniform3fv(u.uText, rgb('text'));
+    gl.uniform3fv(u.uBg, rgb('bg')); gl.uniform3fv(u.uDot, rgb('dot')); gl.uniform3fv(u.uAccent, rgb('accent')); gl.uniform3fv(u.uText, rgb('text'));
     gl.uniform1f(u.uInvert, +get('invert') || 0);
     gl.uniform2f(u.uSize, W, H); gl.uniform1f(u.uDpr, dpr); gl.uniform1f(u.uCell, cell);
     gl.uniform1f(u.uBox, box); gl.uniform1f(u.uBend, small ? 14 : 26);
@@ -280,17 +276,17 @@ void main(){
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, res, res);
     gl.clearColor(0, 0, 0, 0); gl.enable(gl.DEPTH_TEST); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(f.p); gl.bindBuffer(gl.ARRAY_BUFFER, petalBuf);
-    attrib(f.at.aUv, 2, 40, 0); attrib(f.at.aPetal, 4, 40, 8); attrib(f.at.aShape, 4, 40, 24);
+    attrib(f.at.aDir, 3, 0, 0);
     gl.uniform1f(f.u.uLoad, load); gl.uniform1f(f.u.uTime, still.matches ? 0 : last / 1000);
     gl.uniform1f(f.u.uSize, (.5 + .5 * e) * SCALE);
-    gl.uniform2f(f.u.uTurn, pull.x * .6 + .06, pull.y * .55 + .16);
+    gl.uniform2f(f.u.uTurn, pull.x * .55 - .25, pull.y * .5 + .3);
     gl.uniform2f(f.u.uPush, pull.px, pull.py); gl.uniform1f(f.u.uPushOn, pull.near * e);
-    gl.uniform3f(f.u.uLight, .9 + pull.x * 1.6, 1.1 - pull.y * 1.6, 1.3);
+    gl.uniform3f(f.u.uLight, 1.3 + pull.x * 1.6, 1.4 - pull.y * 1.6, 1.15);
     gl.drawElements(gl.TRIANGLES, index.length, gl.UNSIGNED_SHORT, 0);
     // 2) 점으로 바꿔 화면에
     const s = screenProg;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.disable(gl.DEPTH_TEST);
-    gl.disableVertexAttribArray(f.at.aUv); gl.disableVertexAttribArray(f.at.aPetal); gl.disableVertexAttribArray(f.at.aShape);
+    gl.disableVertexAttribArray(f.at.aDir);
     gl.useProgram(s.p); gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf); attrib(s.at.a, 2, 0, 0);
     gl.uniform2f(s.u.uCenter, snap(center[0]), snap(H * .46 + (center[1] - H * .46) * e));
     gl.uniform2f(s.u.uCursor, pull.cx, pull.cy); gl.uniform1f(s.u.uNear, pull.near * e);
@@ -329,8 +325,9 @@ void main(){
     const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (from && e.type === 'pointermove') {
       const d = Math.hypot(x - from[0], y - from[1]), n = Math.max(1, Math.ceil(d / 14));
+      for (let i = 1; i <= n; i++) warm(from[0] + (x - from[0]) * i / n, from[1] + (y - from[1]) * i / n, box * .13 / GRID, Math.min(1, .45 + d * .05));
       for (let i = 1; i <= n; i++) drop(from[0] + (x - from[0]) * i / n, from[1] + (y - from[1]) * i / n, 3.6, Math.min(.2, .04 + d * .005));
-    } else if (e.type === 'pointerdown') drop(x, y, 5, 1.1);
+    } else if (e.type === 'pointerdown') { drop(x, y, 5, 1.1); warm(x, y, box * .2 / GRID, 1); }
     from = [x, y];
     const dx = (x - center[0]) / Math.min(W * .4, 460), dy = (y - center[1]) / Math.min(H * .5, 460), d = Math.max(1, Math.hypot(dx, dy));
     pull.tx = dx / d; pull.ty = dy / d; pull.on = true;
