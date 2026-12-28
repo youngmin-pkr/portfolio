@@ -157,6 +157,8 @@ main { position: relative; z-index: 1; background: var(--bg); }
 .contact, .site-footer { background: var(--inv); color: var(--on-inv); box-shadow: 0 0 0 100vmax var(--inv); clip-path: inset(0 -100vmax); }
 .contact { padding-block: 96px; }
 .contact .eyebrow { color: inherit; }
+.contact__links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+.contact__links a { display: inline-flex; align-items: center; min-height: 44px; font-size: 18px; font-weight: 600; color: inherit; text-underline-offset: 6px; }
 .site-footer { border-top: 1px solid color-mix(in srgb, var(--on-inv) 24%, var(--inv)); min-height: 72px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; font-size: 12px; }
 
 /* ===== About 프로필 ===== */
