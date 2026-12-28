@@ -138,7 +138,7 @@ main { position: relative; z-index: 1; background: var(--bg); }
 /* 핵심 화면 3개 (카드 썸네일 · 케이스 스터디 첫 화면) */
 .phones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: center; }
 .phones .ph { padding: 8px; font-size: 13px; background: var(--paper); border: 1px solid var(--line); }
-.phones .ph:nth-child(2) { transform: translateY(-12px); }
+.phones > :nth-child(2) { transform: translateY(-12px); }
 
 /* 문제 → 해결 요약 */
 .ps { display: grid; gap: 20px; }
@@ -196,6 +196,10 @@ main { position: relative; z-index: 1; background: var(--bg); }
 .case__lead { margin: 0; max-width: 720px; font-size: 18px; color: var(--ink-2); }
 .ph--round { width: 120px; aspect-ratio: 1; border-radius: 50%; }
 .ph--phone { aspect-ratio: 9 / 16; }
+.shot { width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--line); }
+.ba__item { margin: 0; padding: 32px; border-radius: var(--radius); background: var(--soft); display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 16px; }
+.ba__item img { width: 240px; max-width: 100%; height: auto; }
+.ba__item figcaption { font-weight: 500; }
 .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin: 0; }
 .meta > div { border-top: 1px solid var(--line); padding-top: 12px; }
 .meta dt { font-size: 13px; color: var(--muted); }
@@ -256,7 +260,7 @@ main { position: relative; z-index: 1; background: var(--bg); }
   .case__hero { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .stage__head { padding: 24px; gap: 16px; }
   .feature { grid-template-columns: minmax(0, 1fr); }
-  .feature .ph { width: 200px; justify-self: center; }
+  .feature :is(.ph, .shot) { width: 200px; justify-self: center; }
   .screens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
