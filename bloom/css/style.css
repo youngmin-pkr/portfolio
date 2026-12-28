@@ -147,6 +147,7 @@ main { position: relative; z-index: 1; background: var(--bg); }
 .phone__screen { position: relative; overflow: hidden; padding-top: 12cqw; border-radius: 12.4cqw; background: #FAF7FF; }
 .phone__screen::before { content: ""; position: absolute; top: 3.4cqw; left: 50%; width: 27cqw; height: 7.6cqw; border-radius: 4cqw; background: var(--ink); transform: translateX(-50%); }
 .phone__screen img { width: 100%; height: auto; }
+.phone--meets .phone__screen { background: #F5F6F8; }
 .phone__screen .ph { aspect-ratio: 390 / 790; padding: 8px; border-radius: 0; font-size: 13px; background: none; }
 
 /* 문제 → 해결 요약 */
