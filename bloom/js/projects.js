@@ -1,6 +1,6 @@
 // 프로젝트: 꽃처럼 흩어진 점들이 모여 작업 화면이 된다(Bloom → Polish)
 // - 스크롤이 진행을 정한다: 점(꽃) → 1번 화면 → 다시 피었다가 → 2번 화면. 다 모이면 실제 화면으로 바뀐다
-// - 점의 밝기는 .project__thumb 안의 이미지(img)와 자리 표시(.ph)에서 읽는다. 이미지를 넣으면 저절로 그 이미지가 된다
+// - 점은 .project__thumb 안의 휴대폰 목업(.phone)을 읽는다. 어두운 곳일수록 큰 점. 이미지를 바꾸면 저절로 그 이미지가 된다
 // - 움직임 줄이기, 낮은 화면이면 평범한 목록으로 둔다
 (() => {
   const list = document.querySelector('.projects'), items = [...list.querySelectorAll('.project')];
@@ -13,20 +13,21 @@
   list.append(canvas, label);
   const x = canvas.getContext('2d'), n = items.length;
   const clamp = v => Math.max(0, Math.min(1, v)), smooth = v => v * v * (3 - 2 * v);
-  let on = false, W = 0, H = 0, step = 9, dots = [], g = 0, raf = 0, seen = false, last = 0, ink = '#fff';
+  let on = false, W = 0, H = 0, step = 9, dots = [], g = 0, raf = 0, seen = false, last = 0, ink = '#101011';
 
   /* 화면 하나를 점 격자의 밝기로 읽는다 */
   function tones(thumb, cols, rows) {
     const c = Object.assign(document.createElement('canvas'), { width: cols, height: rows }), q = c.getContext('2d', { willReadFrequently: true });
     const base = thumb.getBoundingClientRect(), k = cols / base.width;
-    q.fillStyle = '#000'; q.fillRect(0, 0, cols, rows);
-    for (const el of thumb.querySelectorAll('img, .ph')) {
-      const r = el.getBoundingClientRect(), a = [(r.left - base.left) * k, (r.top - base.top) * k, r.width * k, r.height * k];
-      if (el.tagName === 'IMG') { if (el.complete && el.naturalWidth) q.drawImage(el, ...a); continue; }
-      const f = q.createLinearGradient(0, a[1], 0, a[1] + a[3]); f.addColorStop(0, '#fff'); f.addColorStop(1, '#8a8a8a');
-      q.fillStyle = f; q.beginPath(); if (q.roundRect) q.roundRect(...a, 16 * k); else q.rect(...a); q.fill();
+    q.fillStyle = '#fff'; q.fillRect(0, 0, cols, rows);
+    const box = el => { const r = el.getBoundingClientRect(); return [(r.left - base.left) * k, (r.top - base.top) * k, r.width * k, r.height * k]; };
+    const fill = (el, color, round) => { const a = box(el); q.fillStyle = color; q.beginPath(); if (q.roundRect) q.roundRect(...a, a[2] * round); else q.rect(...a); q.fill(); };
+    const phones = [...thumb.querySelectorAll('.phone')].sort((a, b) => a.offsetWidth - b.offsetWidth);   // 앞에 있는 큰 휴대폰을 마지막에
+    for (const el of phones) {
+      fill(el.querySelector('.phone__body'), '#000', .15); fill(el.querySelector('.phone__screen'), '#e6e6e6', .12);
+      const im = el.querySelector('img'); if (im && im.complete && im.naturalWidth) q.drawImage(im, ...box(im));
     }
-    try { const d = q.getImageData(0, 0, cols, rows).data; return i => (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255; } catch { return () => .5; }
+    try { const d = q.getImageData(0, 0, cols, rows).data; return i => 1 - (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255; } catch { return () => .5; }
   }
 
   function layout() {
@@ -38,9 +39,9 @@
     W = t.offsetWidth; H = t.offsetHeight;
     const dpr = Math.min(devicePixelRatio || 1, 2);
     Object.assign(canvas.style, { left: r.left - p.left + 'px', top: r.top - p.top + 'px', width: W + 'px', height: H + 'px' });
-    Object.assign(label.style, { left: r.left - p.left + 24 + 'px', top: r.top - p.top + 20 + 'px' });
+    Object.assign(label.style, { left: r.left - p.left + 'px', top: r.top - p.top + 'px' });
     canvas.width = W * dpr; canvas.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ink = getComputedStyle(list).getPropertyValue('--on-inv').trim();
+    ink = getComputedStyle(list).getPropertyValue('--ink').trim();
     step = W < 500 ? 6 : 9;
     const cols = Math.floor(W / step), rows = Math.floor(H / step), maps = thumbs.map(el => tones(el, cols, rows)), R = Math.min(W, H) * .47;
     dots = [];
@@ -74,7 +75,7 @@
       const mine = k === near, off = g - (k + 1), show = mine ? smooth(clamp(1 - Math.abs(k === 0 && off < 0 ? off * .9 : off) * 2.1)) : 0;
       el.style.zIndex = mine ? 1 : 0; el.style.pointerEvents = mine && show > .5 ? '' : 'none';
       bodies[k].style.opacity = show; bodies[k].style.transform = `translateY(${(-off * 90).toFixed(1)}px)`;
-      thumbs[k].style.opacity = mine ? 1 : 0;
+      thumbs[k].style.opacity = mine ? sharp : 0;
     });
     label.textContent = `0${near + 1} / 0${n}`;
     x.clearRect(0, 0, W, H);

@@ -115,8 +115,6 @@ main { position: relative; z-index: 1; background: var(--bg); }
 
 .projects { display: grid; gap: 72px; }
 .project { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 40px; align-items: center; }
-.project__thumb { border-radius: var(--radius); background: var(--soft); padding: 32px; transition: background .2s; }
-.project:hover .project__thumb { background: var(--line); }
 .project__body h3 { margin: 6px 0 20px; font-size: 28px; line-height: 1.35; letter-spacing: -.02em; }
 .project__facts { margin: 20px 0 0; font-size: 15px; color: var(--muted); }
 .project__link::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); } /* 카드 전체를 누를 수 있게 */
@@ -129,16 +127,27 @@ main { position: relative; z-index: 1; background: var(--bg); }
 .stage-track:has(.is-stage) { margin-top: -56px; }
 .is-stage { position: sticky; top: 0; height: 100svh; display: block; }
 .is-stage .project { position: absolute; inset: 108px 0 32px; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 48px; }
-.is-stage .project__thumb, .is-stage .project:hover .project__thumb { height: 100%; background: var(--inv); display: grid; align-items: center; padding: 48px; transition: none; }
-.is-stage .project__thumb .phones { width: 100%; }
-.stage__dots { position: absolute; z-index: 2; border-radius: var(--radius); background: var(--inv); pointer-events: none; }
+.is-stage .project__thumb { height: 100%; display: grid; place-items: center; container-type: size; }
+.is-stage .project__thumb .phones { width: min(100cqw, 122cqh); }
+.stage__dots { position: absolute; z-index: 2; pointer-events: none; }
 .projects:not(.is-stage) > :is(.stage__dots, .stage__count) { display: none; }
-.stage__count { position: absolute; z-index: 3; margin: 0; font-size: 13px; color: var(--on-inv); pointer-events: none; }
+.stage__count { position: absolute; z-index: 3; margin: 0; font-size: 13px; color: var(--muted); pointer-events: none; }
 
 /* 핵심 화면 3개 (카드 썸네일 · 케이스 스터디 첫 화면) */
-.phones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: center; }
-.phones .ph { padding: 8px; font-size: 13px; background: var(--paper); border: 1px solid var(--line); }
-.phones > :nth-child(2) { transform: translateY(-12px); }
+.phones { display: flex; justify-content: center; align-items: center; }
+.phones .phone { width: 33%; flex: none; }
+.phones .phone:nth-child(2) { width: 38%; margin-inline: -2%; z-index: 1; }
+
+/* 휴대폰 목업: 크기는 모두 휴대폰 너비(cqw)를 따라간다. 화면 이미지는 390x790 비율 */
+.phone { position: relative; min-width: 0; container-type: inline-size; }
+.phone__body { position: relative; padding: 2.8cqw; border-radius: 15cqw; background: var(--ink); box-shadow: inset 0 0 0 .6cqw #55534E, 0 6cqw 14cqw -6cqw rgb(16 16 17 / .4); }
+.phone__body::before, .phone__body::after { content: ""; position: absolute; z-index: -1; width: 2cqw; background: var(--ink); border-radius: 1cqw; }
+.phone__body::before { left: -.9cqw; top: 40cqw; height: 26cqw; }
+.phone__body::after { right: -.9cqw; top: 48cqw; height: 22cqw; }
+.phone__screen { position: relative; overflow: hidden; padding-top: 12cqw; border-radius: 12.4cqw; background: #FAF7FF; }
+.phone__screen::before { content: ""; position: absolute; top: 3.4cqw; left: 50%; width: 27cqw; height: 7.6cqw; border-radius: 4cqw; background: var(--ink); transform: translateX(-50%); }
+.phone__screen img { width: 100%; height: auto; }
+.phone__screen .ph { aspect-ratio: 390 / 790; padding: 8px; border-radius: 0; font-size: 13px; background: none; }
 
 /* 문제 → 해결 요약 */
 .ps { display: grid; gap: 20px; }
@@ -193,14 +202,13 @@ main { position: relative; z-index: 1; background: var(--bg); }
 .back { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; font-weight: 500; }
 .case__hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
 .case__intro { display: flex; flex-direction: column; gap: 20px; }
-.case__hero .phones { padding: 32px; border-radius: var(--radius); background: var(--soft); }
 .case__title { margin: 0; font-size: clamp(30px, 3.6vw, 46px); line-height: 1.25; letter-spacing: -.035em; outline: none; }
 .case__lead { margin: 0; max-width: 720px; font-size: 18px; color: var(--ink-2); }
 .ph--round { width: 120px; aspect-ratio: 1; border-radius: 50%; }
 .ph--phone { aspect-ratio: 9 / 16; }
-.shot { width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--line); }
-.ba__item { margin: 0; padding: 32px; border-radius: var(--radius); background: var(--soft); display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 16px; }
-.ba__item img { width: 240px; max-width: 100%; height: auto; }
+.ba__item { margin: 0; padding-block: 16px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 16px; }
+.ba__item > :is(img, .phone) { width: 240px; max-width: 100%; height: auto; }
+.ba__item > img { border: 1px solid var(--line); border-radius: 8px; }
 .ba__item figcaption { font-weight: 500; }
 .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin: 0; }
 .meta > div { border-top: 1px solid var(--line); padding-top: 12px; }
@@ -229,11 +237,12 @@ main { position: relative; z-index: 1; background: var(--bg); }
 .flow li::before { content: "0" counter(step); font-family: var(--font-mono); font-size: 12px; color: var(--ink); }
 .flow span { font-size: 14px; color: var(--ink-2); }
 .feature { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; align-items: center; }
+.feature + .feature { margin-top: 24px; }
 .feature h4 { margin: 4px 0 8px; font-size: 24px; }
 .feature__why { margin-top: 24px !important; font-weight: 700; }
 .feature ul { margin: 8px 0 16px; padding-left: 20px; color: var(--ink-2); }
 .ba { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-.screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; }
+.screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 24px; }
 .case__nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 48px; }
 [hidden] { display: none !important; }
 
@@ -250,19 +259,16 @@ main { position: relative; z-index: 1; background: var(--bg); }
   .profile__photo { max-width: 240px; }
   .projects { gap: 56px; }
   .project { gap: 24px; }
-  .project__thumb, .case__hero .phones { padding: 28px 16px 16px; }
   .is-stage .project { inset: 76px 0 16px; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 20px; }
-  .is-stage .project__thumb, .is-stage .project:hover .project__thumb { padding: 24px 16px; }
   .is-stage .project__body h3 { margin-bottom: 12px; font-size: 22px; }
   .is-stage .ps { gap: 12px; }
   .is-stage .ps__item p { font-size: 15px; line-height: 1.5; }
   .is-stage .project__facts { display: none; }
   .is-stage .project__link { margin-top: 16px; }
-  .phones { gap: 8px; }
   .case__hero { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .stage__head { padding: 24px; gap: 16px; }
   .feature { grid-template-columns: minmax(0, 1fr); }
-  .feature :is(.ph, .shot) { width: 200px; justify-self: center; }
+  .feature > :is(.ph, .phone) { width: 200px; justify-self: center; }
   .screens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
