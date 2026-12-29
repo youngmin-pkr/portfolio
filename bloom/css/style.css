@@ -149,6 +149,8 @@ main { position: relative; z-index: 1; background: var(--bg); }
 .phone__screen img { width: 100%; height: auto; }
 .phone--meets .phone__screen { background: #F5F6F8; }
 .phone--samala .phone__screen { background: #fff; }
+.phone--ntck .phone__screen { background: #0B0A0C; }
+.phones--final { width: 100%; max-width: 760px; margin: 24px auto; }
 .phone__screen .ph { aspect-ratio: 390 / 790; padding: 8px; border-radius: 0; font-size: 13px; background: none; }
 
 /* 문제 → 해결 요약 */
@@ -196,7 +198,7 @@ main { position: relative; z-index: 1; background: var(--bg); }
 .lead-work { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 48px; align-items: center; }
 .lead-work > img { width: 100%; height: auto; border-radius: 16px; }
 .lead-work h4 { margin: 6px 0 20px; font-size: 28px; line-height: 1.35; letter-spacing: -.02em; }
-.lead-work .btn { margin-top: 24px; }
+.lead-work__links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 @media (max-width: 900px) { .lead-work { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
 .works { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 32px 24px; }
 .work h3 { margin: 4px 0; font-size: 18px; }
@@ -217,6 +219,16 @@ main { position: relative; z-index: 1; background: var(--bg); }
 .ba__item > :is(img, .phone) { width: 240px; max-width: 100%; height: auto; }
 .ba__item > img { border: 1px solid var(--line); border-radius: 8px; }
 .ba__item figcaption { font-weight: 500; }
+/* 웹 화면 캡처 */
+.shot { display: block; width: 100%; height: auto; border-radius: 12px; }
+.case__site { align-self: flex-start; }
+.ba.ba--web { grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 24px; }
+.ba--web .ba__item { padding-block: 0; justify-content: flex-start; align-items: stretch; }
+.ba--web .ba__item > img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border: 0; border-radius: 12px; }
+.fixes { margin: 0; }
+.fixes > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 4px 32px; padding: 16px 0; border-top: 1px solid var(--line); }
+.fixes dt { color: var(--ink-2); }
+.fixes dd { margin: 0; font-weight: 600; }
 .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin: 0; }
 .meta > div { border-top: 1px solid var(--line); padding-top: 12px; }
 .meta dt { font-size: 13px; color: var(--muted); }
@@ -291,6 +303,7 @@ main { position: relative; z-index: 1; background: var(--bg); }
 .decide__yes dd { color: var(--ink); font-size: 20px; line-height: 1.45; font-weight: 600; }
 @media (min-width: 901px) {
   .steps.is-pinned { grid-template-columns: minmax(0, 1fr) 340px; gap: 0 64px; }
+  .steps--wide.is-pinned { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 0 48px; } /* 웹 화면은 가로로 넓게 */
   .is-pinned .step { grid-column: 1; min-height: 76vh; align-content: center; }
   .is-pinned .step:nth-child(3) { min-height: calc(100vh - 84px); } /* 마지막 결정을 읽는 동안에도 휴대폰이 밀려 올라가지 않게 */
   .pin { grid-column: 2; grid-row: 1 / span 3; }
