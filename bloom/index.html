@@ -7,23 +7,65 @@
 <meta name="description" content="피어나는 감각, 다듬어진 디자인 — UI/UX 디자이너 박영민 포트폴리오">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&family=Noto+Serif+KR:wght@300;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&family=Noto+Serif+KR:wght@300;500;700&family=IBM+Plex+Mono:wght@400;500&family=Playfair+Display:ital@1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div id="mainPage">
-<!-- ===== 00 인트로: 스크롤하면 점들이 자라 화면을 채우고 프로젝트로 이어진다 (data-name: hangul | role | center | vertical) ===== -->
-<div id="top" class="intro-track">
-<script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.style.setProperty('--out', 0);</script>
-<section id="intro" class="intro" aria-label="인트로" data-name="hangul">
+<!-- ===== 00 인트로: 눈금 로딩 → 카드가 휘며 날아와 아치로 늘어섬 → 스크롤하면 옆으로 흐름 → 마지막 소개 카드가 커져 화면을 채움 → 본문이 덮고 올라옴 (js/reel.js) ===== -->
+<section id="top" class="reel" aria-label="인트로">
+  <script>/* 첫 화면이 깜빡이지 않게 js/reel.js보다 먼저 */ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.currentScript.parentElement.classList.add('is-on', ...(matchMedia('(max-width: 900px)').matches ? [] : ['is-live', ...(location.hash && location.hash !== '#top' ? [] : ['is-loading', 'is-wait'])]));</script>
   <h1 class="sr-only">박영민 UI/UX 디자이너 포트폴리오</h1>
-  <canvas class="intro__canvas" aria-hidden="true"></canvas>
-  <p class="intro__name" aria-hidden="true">박영민 <small>UI/UX Designer</small></p>
-  <p class="intro__row intro__row--top"><span lang="zh-Hant" class="intro__seal">英珉</span><span>PORTFOLIO</span></p>
-  <p class="intro__row intro__row--bottom"><a href="#projects" aria-label="프로젝트로 이동">↓</a></p>
-  <p class="intro__load mono" aria-hidden="true">000</p>
+  <div class="reel__stage">
+    <div class="reel__nav">
+      <a href="#top" class="reel__logo" lang="zh-Hant" aria-label="처음으로">英珉</a>
+      <nav aria-label="인트로 메뉴"><a href="#projects">Projects</a><a href="#about">About</a></nav>
+      <p class="reel__bar" aria-hidden="true"><span></span><span></span></p>
+    </div>
+    <div class="reel__cover" aria-hidden="true"><p>UI/UX<br>Designer<br>Portfolio</p><small>please scroll down</small></div>
+    <canvas class="reel__canvas" aria-hidden="true"></canvas>
+    <div class="reel__title" aria-hidden="true"><p class="reel__sub"><span></span><i></i><span></span></p><p class="reel__name"></p></div>
+    <i class="reel__dash" aria-hidden="true"></i>
+    <ul class="reel__cards">
+      <li data-title="ATELIER HUE" data-kind="Landing page" data-focus="0.86"><a href="#works" aria-label="ATELIER HUE 랜딩페이지" draggable="false"><img src="images/works/atelier-hue.webp" width="960" height="720" alt="" draggable="false"><span>ATELIER HUE</span></a></li>
+      <li data-title="National Theater" data-kind="Web redesign · Team" data-focus="0.5"><a href="#case-ntck" aria-label="국립극단 웹사이트 리디자인" draggable="false"><img src="images/ntck/m-main.webp" width="780" height="1580" alt="" draggable="false"><span>National Theater</span></a></li>
+      <li data-title="MOODI" data-kind="App · Personal" data-focus="0.5"><a href="#case-moodi" aria-label="MOODI 감정 기록 앱" draggable="false"><img src="images/moodi/home.webp" width="780" height="1580" alt="" draggable="false"><span>MOODI</span></a></li>
+      <li data-title="AQUAVEIL" data-kind="Landing page" data-focus="0.53"><a href="#works" aria-label="AQUAVEIL 랜딩페이지" draggable="false"><img src="images/works/aquaveil.webp" width="960" height="720" alt="" draggable="false"><span>AQUAVEIL</span></a></li>
+      <li data-title="meets" data-kind="App · Personal" data-focus="0.5"><a href="#case-dongheng" aria-label="meets 행사 동행 매칭" draggable="false"><img src="images/meets/home.webp" width="780" height="1580" alt="" draggable="false"><span>meets</span></a></li>
+      <li class="is-more" data-title="National Theater" data-kind="Web redesign · Team" data-focus="0.5"><a href="#case-ntck" tabindex="-1" aria-hidden="true" draggable="false"><img src="images/ntck/m-seat.webp" width="780" height="1580" alt="" loading="lazy" draggable="false"><span>National Theater</span></a></li>
+      <li data-title="SAMALA?" data-kind="App · Team" data-focus="0.5"><a href="#case-samala" aria-label="사말아? 구매 고민 관리 앱" draggable="false"><img src="images/samala/detail.webp" width="780" height="1580" alt="" draggable="false"><span>SAMALA?</span></a></li>
+      <li data-title="ÉDIT Magazine" data-kind="Landing page" data-focus="0.42"><a href="#works" aria-label="ÉDIT 웹 매거진 랜딩페이지" draggable="false"><img src="images/works/edit.webp" width="960" height="720" alt="" draggable="false"><span>ÉDIT Magazine</span></a></li>
+      <li class="is-more" data-title="MOODI" data-kind="App · Personal" data-focus="0.5"><a href="#case-moodi" tabindex="-1" aria-hidden="true" draggable="false"><img src="images/moodi/emotion-select.webp" width="780" height="1580" alt="" loading="lazy" draggable="false"><span>MOODI</span></a></li>
+      <li class="is-more" data-title="National Theater" data-kind="Web redesign · Team" data-focus="0.9"><a href="#case-ntck" tabindex="-1" aria-hidden="true" draggable="false"><img src="images/works/ntck.webp" width="1440" height="1080" alt="" loading="lazy" draggable="false"><span>National Theater</span></a></li>
+      <li class="is-more" data-title="meets" data-kind="App · Personal" data-focus="0.5"><a href="#case-dongheng" tabindex="-1" aria-hidden="true" draggable="false"><img src="images/meets/candidates.webp" width="780" height="1580" alt="" loading="lazy" draggable="false"><span>meets</span></a></li>
+      <li data-title="MOODI Landing" data-kind="Landing page" data-focus="0.76"><a href="#works" aria-label="무디 앱 소개 랜딩페이지" draggable="false"><img src="images/works/moodi-landing.webp" width="960" height="720" alt="" draggable="false"><span>MOODI Landing</span></a></li>
+      <li class="is-more" data-title="SAMALA?" data-kind="App · Team" data-focus="0.5"><a href="#case-samala" tabindex="-1" aria-hidden="true" draggable="false"><img src="images/samala/home.webp" width="780" height="1580" alt="" loading="lazy" draggable="false"><span>SAMALA?</span></a></li>
+      <li class="is-more" data-title="National Theater" data-kind="Web redesign · Team" data-focus="0.5"><a href="#case-ntck" tabindex="-1" aria-hidden="true" draggable="false"><img src="images/ntck/seat-3d.webp" width="1400" height="860" alt="" loading="lazy" draggable="false"><span>National Theater</span></a></li>
+      <li data-title="Plant Delivery" data-kind="Landing page" data-focus="0.85"><a href="#works" aria-label="반려식물 정기배송 랜딩페이지" draggable="false"><img src="images/works/plant.webp" width="960" height="720" alt="" draggable="false"><span>Plant Delivery</span></a></li>
+      <li class="is-more" data-title="MOODI" data-kind="App · Personal" data-focus="0.5"><a href="#case-moodi" tabindex="-1" aria-hidden="true" draggable="false"><img src="images/moodi/stats-month.webp" width="780" height="1580" alt="" loading="lazy" draggable="false"><span>MOODI</span></a></li>
+      <li class="is-more" data-title="meets" data-kind="App · Personal" data-focus="0.5"><a href="#case-dongheng" tabindex="-1" aria-hidden="true" draggable="false"><img src="images/meets/instant.webp" width="780" height="1580" alt="" loading="lazy" draggable="false"><span>meets</span></a></li>
+      <li class="is-more" data-title="National Theater" data-kind="Web redesign · Team" data-focus="0.5"><a href="#case-ntck" tabindex="-1" aria-hidden="true" draggable="false"><img src="images/ntck/m-schedule.webp" width="780" height="1580" alt="" loading="lazy" draggable="false"><span>National Theater</span></a></li>
+      <li class="is-more" data-title="SAMALA?" data-kind="App · Team" data-focus="0.5"><a href="#case-samala" tabindex="-1" aria-hidden="true" draggable="false"><img src="images/samala/add.webp" width="780" height="1580" alt="" loading="lazy" draggable="false"><span>SAMALA?</span></a></li>
+      <li class="is-more" data-title="MOODI" data-kind="App · Personal" data-focus="0.5"><a href="#case-moodi" tabindex="-1" aria-hidden="true" draggable="false"><img src="images/moodi/record-calendar.webp" width="780" height="1580" alt="" loading="lazy" draggable="false"><span>MOODI</span></a></li>
+      <li class="is-more" data-title="meets" data-kind="App · Personal" data-focus="0.5"><a href="#case-dongheng" tabindex="-1" aria-hidden="true" draggable="false"><img src="images/meets/ticket-intro.webp" width="780" height="1580" alt="" loading="lazy" draggable="false"><span>meets</span></a></li>
+      <li class="is-more" data-title="National Theater" data-kind="Web redesign · Team" data-focus="0.4"><a href="#case-ntck" tabindex="-1" aria-hidden="true" draggable="false"><img src="images/ntck/schedule-card.webp" width="1000" height="750" alt="" loading="lazy" draggable="false"><span>National Theater</span></a></li>
+      <li class="is-more" data-title="SAMALA?" data-kind="App · Team" data-focus="0.5"><a href="#case-samala" tabindex="-1" aria-hidden="true" draggable="false"><img src="images/samala/analysis.webp" width="780" height="1580" alt="" loading="lazy" draggable="false"><span>SAMALA?</span></a></li>
+      <li class="is-more" data-title="MOODI" data-kind="App · Personal" data-focus="0.5"><a href="#case-moodi" tabindex="-1" aria-hidden="true" draggable="false"><img src="images/moodi/diary-write.webp" width="780" height="1580" alt="" loading="lazy" draggable="false"><span>MOODI</span></a></li>
+    </ul>
+    <p class="reel__pill" aria-hidden="true"><svg viewBox="0 0 12 19" width="12" height="19" fill="none" stroke="currentColor"><rect x=".5" y=".5" width="11" height="18" rx="5.5"/><path d="M6 4v3.5"/></svg>please scroll</p>
+    <div class="reel__ruler" aria-hidden="true"><span class="reel__count">000</span></div>
+    <p class="reel__who" aria-hidden="true">UI/UX Designer<br>Park Youngmin Portfolio</p>
+    <div class="reel__me">
+      <div class="me">
+        <p class="me__name"><span class="sr-only">박영민</span><b aria-hidden="true">박</b><b aria-hidden="true">영</b><b aria-hidden="true">민</b></p>
+        <div class="me__text">
+          <p class="me__role">UI/UX Designer</p>
+          <p>사용자가 어디에서 망설이는지 먼저 찾고,<br>그 흐름을 화면으로 풀어냅니다.</p>
+        </div>
+      </div>
+    </div>
+  </div>
 </section>
-</div>
 </div>
 
 <header class="site-header">
@@ -119,7 +161,6 @@
   <section id="about" class="section container">
     <span class="mono eyebrow">03 · ABOUT</span>
     <h2 class="section__title">피우고, 다듬습니다</h2>
-    <p class="section__lead">UI/UX 디자이너 박영민입니다. 사용자가 어디에서 망설이는지 먼저 찾고, 그 흐름을 화면으로 풀어냅니다.</p>
     <div class="duo-cards">
       <article class="card card--bloom"><span class="card__hanja" aria-hidden="true">英</span><div>
         <span class="mono label label--bloom">꽃부리 영 · BLOOM</span><h3>아이디어를 피웁니다</h3>
@@ -380,7 +421,7 @@
 </main>
 
 <footer class="site-footer container mono"><span>英珉 · PARK YOUNGMIN PORTFOLIO</span><span>BLOOM &amp; POLISH</span></footer>
-<script src="js/intro.js"></script>
+<script src="js/reel.js"></script>
 <script src="js/projects.js"></script>
 <script src="js/main.js"></script>
 </body>
