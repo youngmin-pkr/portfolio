@@ -271,6 +271,28 @@ main { position: relative; z-index: 1; background: var(--bg); }
   .screens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* ===== 설계 결정: PC는 휴대폰을 오른쪽에 고정하고 읽는 결정에 맞춰 화면을 바꾼다 (js/main.js) ===== */
+.steps { display: grid; gap: 56px; }
+.step { display: grid; gap: 32px; min-width: 0; }
+.step h4 { margin: 4px 0 8px; font-size: 26px; letter-spacing: -.02em; }
+.step__media .phone { width: 240px; margin-inline: auto; }
+.decide { margin: 24px 0 16px; }
+.decide > div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; align-items: baseline; padding: 14px 0; border-top: 1px solid var(--line); }
+.decide dt { font-size: 14px; color: var(--muted); }
+.decide dd { margin: 0; color: var(--ink-2); }
+.decide__yes dt { color: var(--ink); font-weight: 700; }
+.decide__yes dd { color: var(--ink); font-size: 20px; line-height: 1.45; font-weight: 600; }
+@media (min-width: 901px) {
+  .steps.is-pinned { grid-template-columns: minmax(0, 1fr) 340px; gap: 0 64px; }
+  .is-pinned .step { grid-column: 1; min-height: 76vh; align-content: center; }
+  .is-pinned .step:nth-child(3) { min-height: calc(100vh - 84px); } /* 마지막 결정을 읽는 동안에도 휴대폰이 밀려 올라가지 않게 */
+  .pin { grid-column: 2; grid-row: 1 / span 3; }
+  .pin__box { position: sticky; top: 84px; height: calc(100vh - 84px); max-height: 800px; display: grid; place-items: center; }
+  .pin .step__media { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
+  .pin .step__media.is-on { opacity: 1; visibility: visible; }
+  .pin .step__media .phone { width: min(300px, calc((100vh - 148px) / 2.2)); }
+}
+
 /* ===== 움직임 줄이기: 최종 상태로 바로 ===== */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
