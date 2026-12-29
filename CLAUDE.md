@@ -93,3 +93,15 @@ UI/UX 웹디자이너 취업용 포트폴리오. GitHub Pages로 공개하고 �
 - WebGL이 안 되거나 움직임 줄이기 설정이면 원본 그림만 보인다
 - 노트북 화면(`.me__screen`)은 실제 링크로 된 프로젝트 메뉴. 위치는 그림 속 화면에 맞춘 % 값이라 그림을 바꾸면 같이 맞춘다
 - 색: 인트로 배경 민트 `--intro-bg` #B9E2C4, 포인트 초록 `--point` #1F6B45. 글꼴은 IBM Plex Sans KR / IBM Plex Mono
+
+## computer/ — 3D 컴퓨터 인트로 시안
+
+`character/`에서 갈라져 나온 별도 시안. 다른 시안과 루트 `index.html`은 건드리지 않는다. 사용자가 닮은 캐릭터 대신 3D 컴퓨터를 골랐다.
+
+- 노란 레트로 모니터 + 키보드 일체형 받침. **모니터 머리만 커서를 따라 움직이고 받침은 고정.** 소품은 UI 요소(커서, 토글, 색상 칩). 레퍼런스 사이트의 모양·색·소품(파란 컴퓨터, 머그컵, 별, 메모지)은 따라 하지 않는다
+- 모델은 `computer/source/scene.py`(블렌더 5.3 파이썬 모듈 `bpy`)로 만든다. `bake.py <묶음> <크기> <샘플>`로 빛·그림자를 굽고 `pack.py`로 `computer/model/`에 webp를 만든다. 묶음: floor 1024 160 / head 2048 48 / base 2048 48 / arrow 512 96 / toggle 512 96
+- 모니터 화면 그림은 `source/screen.html` → `tex.js`(Playwright) → `pack.py`. 폴더 위치를 바꾸면 `js/intro.js`의 `FOLDERS`도 맞춘다
+- `computer/js/intro.js`(three.js 0.170.0, `js/vendor/`): 구운 그림에 반사광만 실시간으로 더한다. 각도는 `TURN`, 기본 자세는 `REST`
+- 화면 속 폴더 위에 실제 링크(`.folders a`)를 겹친다. 44px보다 작아지는 화면에서는 아래(가로 화면은 왼쪽 아래) 버튼으로 보인다
+- 움직임 줄이기 설정이면 멈춘 3D, WebGL이 안 되면 `images/still.webp` / `still-m.webp`
+- 다음 단계: 스크롤하면 모니터 화면 속으로 확대해 들어가 프로젝트가 이어지게 한다

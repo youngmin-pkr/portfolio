@@ -73,7 +73,7 @@ def img(n,f,emit=0):
     m=bpy.data.materials.new(n);m.use_nodes=True;t=m.node_tree;p=t.nodes['Principled BSDF'];i=t.nodes.new('ShaderNodeTexImage');i.image=bpy.data.images.load(D+f);i.extension='EXTEND';return m,t,p,i
 
 # ---------- 모니터 머리: 이 묶음만 움직인다. 원점은 목 관절 ----------
-head=empty('HEAD',(0,.55,1.72),(-4,0,-20))
+head=empty('HEAD',(0,.55,1.72),(-3,0,-14))
 sh=empty('shell',(0,0,2.01),parent=head);WW,HH=4.52,3.82
 loft('shell',WW,HH,.74,fil([(1.62,1.2,0),(1.62,.72,.28),(.95,.34,.35),(.35,.10,.25),(-.55,.10,.0)]),Y,sh)
 loft('front',WW,HH,.74,fil([(-.50,.4,0),(-.50,.02,.05),(-.60,0,.05),(-1.28,0,.20),(-1.28,.27,.12),(-1.13,.36,.04),(-1.10,.6,0)]),Y,sh)
@@ -104,8 +104,8 @@ led=bpy.data.materials.new('led');led.use_nodes=True;q=led.node_tree.nodes['Prin
 bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=16,radius=.045);o=bpy.context.object;o.parent=sh;o.location=(.72,-1.12,-1.385);o.data.materials.append(led);[setattr(p_,'use_smooth',True) for p_ in o.data.polygons]
 for a in range(7):                                                                     # 옆면과 윗면 통풍구
     for sx in(-1,1):
-        o=pill('vent',1.15,.034,DK,sh);o.rotation_euler=(0,rad(90),0);o.location=(sx*(WW/2-.122),-.12+a*.13,.25)
-    o=pill('ventT',1.5,.034,DK,sh);o.location=(0,-.12+a*.13,HH/2-.122)
+        o=pill('vent',1.15,.034,DK,sh);o.rotation_euler=(0,rad(90),0);o.location=(sx*(WW/2-.122),-.44+a*.11,.25)
+    o=pill('ventT',1.5,.034,DK,sh);o.location=(0,-.44+a*.11,HH/2-.122)
 # ---------- 고정된 받침 ----------
 base=empty('BASE',(0,0,0))
 lathe('neck',fil([(.62,1.0,0),(.93,1.0,.10),(.93,.74,.05),(1.08,.70,.06),(1.08,.50,.05),(1.34,.46,.07),(1.34,.36,.03),(1.28,.30,0)]),CR,empty('n',(0,.55,0),parent=base))
