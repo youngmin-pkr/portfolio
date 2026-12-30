@@ -80,9 +80,10 @@ main { position: relative; z-index: 1; }
 .me > .me__foot { position: absolute; left: 10vw; right: 10vw; bottom: 28px; display: flex; justify-content: space-between; gap: 16px; font-size: 18px; font-weight: 600; }
 .me__foot span + span { flex: none; font-weight: 500; }
 
-/* js가 켜지면: 소개가 화면을 채운 채 멈춰 있다. 큰 글자가 사라지고 띠가 고리로 풀려 옆으로 내려가면,
+/* js가 켜지면: 소개가 화면을 채운 채 멈춰 있다. 큰 글자가 사라지고 띠가 피어났다가 고르게 감기며 옆으로 내려가면,
    본문의 소개(#about)가 같은 화면 위로 이어진다. 겹치는 길이(margin-bottom)는 reel.js가 정한다 */
 .is-full :is(.me__art, .reel__canvas, .reel__title, .reel__dash, .reel__ruler, .reel__cards) { opacity: 0; pointer-events: none; }
+.is-full .reel__canvas { visibility: hidden; } /* 투명하게만 두면 피어난 띠 사이로 카드가 비칠 때가 있다 */
 .reel__nav, .site-header { transition: opacity .4s; }
 .is-past .reel__nav { opacity: 0; pointer-events: none; }
 .site-header.is-wait { opacity: 0; pointer-events: none; }
@@ -96,7 +97,7 @@ main { position: relative; z-index: 1; }
 /* PC */
 .is-live .reel__stage { position: sticky; top: 0; height: 100svh; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .is-live .reel__nav { transition: opacity 1s; }
-.is-live .reel__canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .25s; }
+.is-live .reel__canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .25s, visibility .25s; }
 .is-live .reel__cards { position: absolute; left: 50%; top: 50%; padding: 0; display: block; overflow: visible; }
 .is-live .reel__cards li { position: absolute; left: 0; top: 0; aspect-ratio: auto; }
 .is-live .reel__cards img { opacity: 0; }
@@ -176,7 +177,7 @@ main { position: relative; z-index: 1; }
 
 .section__lead { margin: -12px 0 0; max-width: 640px; font-size: 18px; line-height: 1.75; color: var(--ink-2); }
 
-/* 소개: 왼쪽에 글, 오른쪽은 인트로에서 내려온 고리의 자리 (js/reel.js의 rest) */
+/* 소개: 왼쪽에 글, 오른쪽은 인트로에서 내려온 띠의 자리 (js/reel.js의 rest) */
 #about { gap: 0; padding-bottom: 0; }
 .intro { padding-block: clamp(24px, 9svh, 96px) 56px; display: flex; flex-direction: column; }
 .intro__name { margin: 16px 0 0; font-size: clamp(36px, 3.6vw, 52px); line-height: 1.2; font-weight: 600; letter-spacing: -.045em; }
@@ -443,7 +444,7 @@ main { overflow-x: clip; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* 소개, 좁은 화면: 고리는 이름 위에 머물다가 이름과 함께 올라간다 */
+/* 소개, 좁은 화면: 띠는 이름 위에 머물다가 이름과 함께 올라간다 */
 @media (max-width: 900px) {
   .intro { min-height: calc(100svh - 124px); justify-content: flex-end; padding-block: 0 40px; }
   .intro__lead { margin-top: 16px; font-size: 16px; }

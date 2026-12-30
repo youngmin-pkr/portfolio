@@ -1,5 +1,5 @@
 // 소개 화면의 띠: 아주 고운 알갱이 이십만 개로 이룬 매끈한 띠 하나와 그 위의 큰 글자
-// - 얇은 띠가 겹쳐 감긴 매듭(knot). 스크롤하면 활짝 피어나고(open5, form .5), 가루가 가라앉으며 매끈한 고리로 다듬어진다(ring, form 1)
+// - 얇은 띠가 겹쳐 감긴 매듭(knot). 스크롤하면 활짝 피어나고(open5, form .5), 같은 띠가 세 바퀴로 고르게 감긴다(coil, form 1). 질감은 처음부터 끝까지 같다
 // - 알갱이는 띠를 따라 쉬지 않고 흐르고 빛도 함께 흘러간다. 띠의 한 구간은 고운 가루로 풀렸다가 다시 이어진다
 // - 커서가 지나간 자리는 알갱이가 가볍게 일었다가 가라앉고, 띠 전체가 커서 쪽으로 천천히 기운다. 덩어리는 만들지 않는다
 // - 글자는 커서 둘레에서 물결처럼 휘고, 첫 구절과 나머지가 차례로 알갱이로 흩어진다(words)
@@ -43,24 +43,25 @@ vec3 open5(float u, float v){
   float lift = .34 * cos(q) * cos(q) * sign(cos(q)) + .16 * sin(q);
   return er * r + vec3(0., 0., lift) + (w * .92 + vec3(0., 0., .55 * cos(q + uTime * .4))) * v * wide;
 }
-// 다듬어진 모습: 모난 데 없이 매끈한 고리. 납작한 단면이 한 바퀴에 반 번 돈다
-vec3 ring(float u, float v){
-  float p = 2. * u, q = u + uTime * .10, b = v * 3.14159;
-  vec3 er = vec3(cos(p), sin(p), 0.), ez = vec3(0., 0., 1.), w = er * cos(q) + ez * sin(q), k = -er * sin(q) + ez * cos(q);
-  return er * .80 + w * cos(b) * .25 + k * sin(b) * .075;
+// 다듬어진 모습: 같은 띠가 세 바퀴 돌며 안팎으로 고르게 감긴다
+vec3 coil(float u, float v){
+  float p = 3. * u, q = 2. * u + uTime * .08, a = .38, r = .60 + a * cos(q);
+  vec3 er = vec3(cos(p), sin(p), 0.), ep = vec3(-sin(p), cos(p), 0.), ez = vec3(0., 0., 1.), n = cos(q) * er + sin(q) * ez, k = -sin(q) * er + cos(q) * ez;
+  vec3 t = normalize(ep * 3. * r + k * 2. * a), w = cross(t, n);
+  return r * er + a * sin(q) * ez + (w * .92 + n * .39) * v * .24;
 }
 float phase(float a, float b, float u){ return smoothstep(0., 1., clamp((uForm - a) / (b - a) * 1.3 - .15 * (1. + sin(u)), 0., 1.)); }      // 한쪽부터 차례로 바뀐다
-vec3 shape(float u, float v){ return mix(mix(knot(u, v), open5(u, v) * 1.12, phase(0., .46, u)), ring(u, v), phase(.54, .96, u)); }
+vec3 shape(float u, float v){ return mix(mix(knot(u, v), open5(u, v) * 1.12, phase(0., .46, u)), coil(u, v), phase(.54, .96, u)); }
 mat3 aim(vec3 v){ float a = cos(v.x), b = sin(v.x), c = cos(v.y), d = sin(v.y), e = cos(v.z), f = sin(v.z); return mat3(a, 0., -b, 0., 1., 0., b, 0., a) * mat3(1., 0., 0., 0., c, -d, 0., d, c) * mat3(e, f, 0., -f, e, 0., 0., 0., 1.); }
 void main(){
   float t = uTime, h = a.z, h2 = fract(h * 57.31), h3 = fract(h * 913.7), R = uBall.z;
   float u = 6.28318 * fract(a.x + t * .012 * (1. + .25 * sin(a.y * 2.6))), v = a.y;                    // 알갱이가 띠를 따라 흐른다
   vec3 p = shape(u, v), n = normalize(cross(shape(u + .012, v) - p, shape(u, v + .03) - p)), p0 = p; mat3 m = aim(uTurn); p = m * p; n = m * n;
   if (n.z < 0.) n = -n;
-  // 가루로 풀리는 구간은 띠를 따라 천천히 옮겨 간다. 다듬어지면 가루가 가라앉는다
+  // 가루로 풀리는 구간은 띠를 따라 천천히 옮겨 간다. 다듬어지면 조금 가라앉는다
   float done = smoothstep(.55, .95, uForm), burst = smoothstep(.10, .42, uForm) * (1. - smoothstep(.52, .80, uForm));      // done: 다듬어진 정도, burst: 피어나며 꽃가루가 이는 정도
-  float loose = smoothstep(.35, 1., cos(u - 2.5 - t * .06)) * (1. - done);
-  float spread = loose * (.012 + .05 * h2 * h2 + .42 * pow(h2, 14.)) + burst * (.012 * h2 + .55 * pow(h2, 12.)) + done * .12 * pow(h2, 400.);
+  float loose = smoothstep(.35, 1., cos(u - 2.5 - t * .06)) * (1. - done * .35);
+  float spread = loose * (.012 + .05 * h2 * h2 + .42 * pow(h2, 14.)) + burst * (.012 * h2 + .55 * pow(h2, 12.));
   vec2 g = (p.xy * R + uBall.xy - uHand.xy) / (R * .30); float near = exp(-dot(g, g)) * uAct;
   spread += near * (.03 * h2 + .20 * h2 * h2 * h2); p.xy += uHand.zw * near * (.25 + h2);
   p += normalize(n * .8 + vec3(sin(h * 91. + t * .5), cos(h * 57. + t * .4), sin(h * 23. - t * .3))) * spread;
@@ -73,13 +74,13 @@ void main(){
   vec3 c = p0 * 1.1 + vec3(0., 0., t * .10); c += .7 * sin(c.yzx * 1.4 + vec3(t * .21, 1. - t * .17, 2.)); c += .3 * sin(c.zxy * 2.6 + vec3(4., t * .25, 1.));
   float k1 = sin(c.x * 1.5 + c.y) * .5 + .5, k2 = sin(c.y * 1.6 - c.z * 1.2 + 2.) * .5 + .5;
   vec3 col = mix(vec3(.79, .855, .985), vec3(.88, .85, .985), k1); col = mix(col, vec3(1., .895, .845), smoothstep(.62, .98, k2) * .85);
-  col = mix(col, mix(mix(vec3(.50, .60, .97), vec3(.70, .58, .96), k1), vec3(1., .74, .66), smoothstep(.55, .98, k2) * .9), done * .85);      // 다듬어진 고리는 빛깔이 또렷하다
+  col = mix(col, pow(col, vec3(2.3, 1.9, 1.9)), done);                                                     // 소개 옆에서는 바탕에 묻히지 않게 같은 빛깔을 한 단계 짙게
   vec3 r = reflect(vec3(0., 0., -1.), normalize(n + .05 * sin(c * 2.))); float lit = dot(n, normalize(vec3(-.45, .72, .55)));
-  col *= mix(mix(vec3(.69, .69, .90), vec3(.60, .56, .88), done), vec3(1.02), smoothstep(-.35, .75, lit));
+  col *= mix(mix(vec3(.69, .69, .90), vec3(.58, .57, .88), done), vec3(1.02), smoothstep(-.35, .75, lit));
   col = mix(col, vec3(.70, .73, .93), .35 * smoothstep(.1, -.9, p.z));                                   // 뒤로 간 띠는 물러나 보인다
   float gloss = smoothstep(.50, .80, dot(r, normalize(vec3(-.45, .75, .45)))) + .8 * smoothstep(.76, .94, dot(r, normalize(vec3(.75, .1, .55)))) + .5 * smoothstep(.80, .96, dot(r, normalize(vec3(.1, -.85, .5)))) + .6 * smoothstep(.80, .97, dot(r, normalize(vec3(.30, .30, .9))));
-  gloss = mix(gloss, .95 * smoothstep(.80, .97, dot(r, normalize(vec3(-.45, .75, .45)))) + .55 * smoothstep(.88, .98, dot(r, normalize(vec3(.75, .1, .55)))), done);
-  float dust = smoothstep(.02, .2, spread); vC = mix(col, vec3(.80, .81, .95), dust * .6); vN = n; vGlow = clamp(gloss, 0., 1.); vGrain = .35 * (1. - done * .6) + .65 * smoothstep(.0, .05, spread);
+  gloss *= 1. - done * .35;
+  float dust = smoothstep(.02, .2, spread); vC = mix(col, vec3(.80, .81, .95), dust * .6); vN = n; vGlow = clamp(gloss, 0., 1.); vGrain = .35 + .65 * smoothstep(.0, .05, spread);
 }`, BEAD = `
 precision mediump float; varying vec3 vN; varying vec3 vC; varying float vGlow; varying float vGrain;
 void main(){
@@ -151,7 +152,7 @@ void main(){
       from = [x, y];
     },
     leave() { from = null; },
-    // place = { x, y, size, open, form }: 가운데, 판 한 변, 움직이는 정도, 매듭(0) → 피어남(.5) → 다듬어진 고리(1). words: 첫 구절과 나머지가 남은 정도(0~1)와 둘을 가르는 높이
+    // place = { x, y, size, open, form }: 가운데, 판 한 변, 움직이는 정도, 매듭(0) → 피어남(.5) → 고르게 감긴 띠(1). words: 첫 구절과 나머지가 남은 정도(0~1)와 둘을 가르는 높이
     draw(place, words = [0, 0, 0], now = 0, dt = 0) {
       if (gl.isContextLost()) { api.words = false; return; }
       ball = place; const { x, y, size, open, form = 0 } = place, R = size * RADIUS; clock += dt * open; act *= Math.exp(-dt * 1.3);

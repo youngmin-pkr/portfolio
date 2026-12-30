@@ -3,7 +3,7 @@
 // - 모바일(900px 이하): 첫 화면 위로 세로 목록이 물결치듯 올라오고, 끝에서 소개가 커진다
 // - 카드를 누르면 js/cover.js가 같은 장면을 화면 전체로 키우며 케이스 스터디로 잇는다 (data-cover = 장면 이름)
 // - 카드 추가·순서는 index.html의 .reel__cards. data-ko / data-en = 제목|종류. 썸네일은 cover.js 장면을 캡처한 images/intro (세로 1000×1900, 모바일용 가로 -wide 1400×700)
-// - 소개는 큰 글자 + 알갱이로 된 띠(js/bloom.js). 더 스크롤하면 글자는 알갱이로 사라지고 띠는 고리로 풀려 본문의 소개(#about) 옆으로 내려간다
+// - 소개는 큰 글자 + 알갱이로 된 띠(js/bloom.js). 더 스크롤하면 글자는 알갱이로 사라지고 띠는 활짝 피었다가 고르게 감기며 본문의 소개(#about) 옆으로 내려간다
 // - 언어는 #top의 data-lang(ko | en). 바꾼 뒤 reelchange 이벤트를 보내면 다시 그린다
 // - 움직임 줄이기, WebGL이 없거나 이미지를 읽을 수 없으면(파일로 직접 열기) 카드 줄과 소개만 평범하게 보인다
 (() => {
@@ -154,12 +154,12 @@ void main(){
   }
 
   /* ---------- 소개로 넘어가기: 큰 글자의 뜻 그대로 간다. 화면은 멈춰 있고
-     1) 피우고: 감긴 띠가 활짝 피어나며 "감각을 피우고,"가 꽃가루처럼 흩어진다
-     2) 다듬습니다: 가루가 가라앉으며 매끈한 고리로 다듬어지고, 나머지 구절이 사라지면서 #about 옆으로 내려간다 ---------- */
+     1) 피우고: 감긴 띠가 활짝 피어나고, 그사이 글자가 위에서부터 꽃가루처럼 흩어진다. 다 피었을 때는 글자가 없다
+     2) 다듬고: 꽃이 고르게 감긴 띠로 다듬어지며 #about 옆으로 내려간다 ---------- */
   const about = document.getElementById('about'), hello = about.querySelector('.intro'), header = document.querySelector('.site-header');
   const LEAVE = 2.1, MEET = 1.6;                     // 넘어가는 길이, 본문이 화면 아래에서 들어오기 시작하는 때 (화면 높이 대비)
   let say = [1, 1], low = 0, begin = 0;              // say: 첫 구절과 나머지가 남은 정도, low: 넘어간 정도(0~1), begin: 큰 글자가 다 펼쳐진 스크롤 위치
-  // 고리가 머무는 자리. 넓은 화면은 글 오른쪽, 좁은 화면은 이름 위
+  // 띠가 머무는 자리. 넓은 화면은 글 오른쪽, 좁은 화면은 이름 위
   function rest() {
     if (narrow.matches) { const top = 72, room = H - hello.offsetHeight + hello.firstElementChild.offsetTop - hello.offsetTop, h = Math.max(H * .3, room - top), d = Math.min(W * .84, h); return { x: W / 2, y: top + h / 2, size: d / Bloom.SIZE }; }
     const css = getComputedStyle(about), inner = Math.min(W, about.offsetWidth) - parseFloat(css.paddingLeft) * 2, d = Math.min(inner - 660 - 24 > 380 ? inner - 640 : inner * .42, H * .72);
@@ -168,7 +168,7 @@ void main(){
   function goDown(dt) {
     const to = settled ? clamp((scrollY - begin - H * .06) / (H * LEAVE)) : 0; low = dt ? low + (to - low) * (1 - Math.exp(-dt * 9)) : to; if (Math.abs(to - low) < .0005) low = to;
     const met = clamp((scrollY - begin - H * MEET) / (H * .2));                                                     // 한 번에 건너뛰어도 소개 글이 들어오면 큰 글자는 남지 않는다
-    say = [[.10, .28], [.58, .24]].map(([at, long]) => 1 - smooth(clamp(Math.max((low - at) / long, met))));
+    say = [[.02, .18], [.12, .20]].map(([at, long]) => 1 - smooth(clamp(Math.max((low - at) / long, met))));
     words.forEach((el, i) => { el.style.opacity = say[i < 2 ? 0 : 1]; });
     if (low === 0 && !met) { ball.form = 0; return; }
     meFoot.style.opacity = 1 - smooth(clamp(low / .15));
