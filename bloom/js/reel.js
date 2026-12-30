@@ -3,7 +3,7 @@
 // - 모바일(900px 이하): 첫 화면 위로 세로 목록이 물결치듯 올라오고, 끝에서 소개가 커진다
 // - 카드를 누르면 js/cover.js가 같은 장면을 화면 전체로 키우며 케이스 스터디로 잇는다 (data-cover = 장면 이름)
 // - 카드 추가·순서는 index.html의 .reel__cards. data-ko / data-en = 제목|종류. 썸네일은 cover.js 장면을 캡처한 images/intro (세로 1000×1900, 모바일용 가로 -wide 1400×700)
-// - 소개는 큰 글자 + 꽃구슬(js/bloom.js). 다 커지면 글자도 구슬과 한 캔버스에 그려, 겹친 곳이 유리 속처럼 휜다
+// - 소개는 큰 글자 + 알갱이로 된 띠(js/bloom.js). 더 스크롤하면 글자는 알갱이로 사라지고 띠는 고리로 풀려 본문의 소개(#about) 옆으로 내려간다
 // - 언어는 #top의 data-lang(ko | en). 바꾼 뒤 reelchange 이벤트를 보내면 다시 그린다
 // - 움직임 줄이기, WebGL이 없거나 이미지를 읽을 수 없으면(파일로 직접 열기) 카드 줄과 소개만 평범하게 보인다
 (() => {
@@ -110,14 +110,14 @@ void main(){
     gl.generateMipmap(gl.TEXTURE_2D);
     edges(gl.LINEAR_MIPMAP_LINEAR);
   }
-  /* ---------- 소개 카드의 그림: 바탕 그라데이션과 꽃구슬 (js/bloom.js) ---------- */
-  const flower = $('.me__flower'), bloom = Bloom(flower), ball = { x: 0, y: 0, size: 1, open: 0 };   // ball: 지금 화면에서 구슬의 가운데, 크기, 출렁이는 정도
-  let settled = false, inked = false;               // settled: 글자가 제자리에 다 왔다(그때부터 구슬과 한 화면에 그려 같이 휜다), inked: 그릴 글자가 준비됐다
+  /* ---------- 소개 카드의 그림: 바탕 그라데이션과 띠 (js/bloom.js) ---------- */
+  const flower = $('.me__flower'), bloom = Bloom(flower), ball = { x: 0, y: 0, size: 1, open: 0, form: 0 };   // ball: 지금 화면에서 띠의 가운데, 크기, 움직이는 정도, 고리로 풀린 정도
+  let settled = false, inked = false;               // settled: 글자가 제자리에 다 왔다(그때부터 띠와 한 화면에 그려 같이 휜다), inked: 그릴 글자가 준비됐다
   function paintMe() {
     const css = getComputedStyle(me), x = art.getContext('2d'), g = x.createLinearGradient(256, 0, 0, 256);
     g.addColorStop(0, css.getPropertyValue('--m0').trim()); g.addColorStop(.8, css.getPropertyValue('--m1').trim()); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
   }
-  // 구슬의 가운데와 크기. 카드 그림(WebGL)과 커지는 화면(DOM)이 같은 값을 쓴다
+  // 띠의 가운데와 크기. 카드 그림(WebGL)과 커지는 화면(DOM)이 같은 값을 쓴다
   const spot = (w, h) => ({ size: (h > w ? Math.min(w * .98, h * .6) : Math.min(h * .84, w * .56)) / Bloom.SIZE, x: w * .5, y: h * .5 });
   // 큰 글자의 자리: 세로 칸이면 다섯 줄, 가로 칸이면 세 줄. 낱말마다 [왼쪽, 위, 크기]
   function setWords(w, h) {
@@ -143,13 +143,42 @@ void main(){
     writeWords(x, w, h); upload(cards[last], t, w, h);
   }
   // 캔버스를 화면에 맞춘다. 너무 큰 화면에서는 해상도를 조금 낮춘다
-  let sharp = 4e6, lag = 0;                          // sharp: 구슬 캔버스의 최대 픽셀 수. 그리기가 버거운 기기에서는 한 단계씩 줄인다
+  let sharp = 4e6, lag = 0;                          // sharp: 띠 캔버스의 최대 픽셀 수. 그리기가 버거운 기기에서는 한 단계씩 줄인다
   function fitBloom(w, h) { bloom.resize(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(sharp / (w * h)))); inked = false; }
   function drawBloom(now, dt) {
     if (settled && dt) { lag += (dt - lag) * .04; if (lag > .026 && sharp > 1.2e6) { sharp = Math.min(sharp, W * H * 4) / 1.7; lag = .012; fitBloom(W, H); } }
     if (settled && !inked && bloom.words) { const [t, x] = paper(W, H, flower.width / W); writeWords(x, W, H); bloom.text(t, getComputedStyle(words[0]).color); inked = true; }
     const both = settled && bloom.words; me.classList.toggle('is-drawn', both);
-    bloom.draw(ball, both ? 1 : 0, now, dt);
+    bloom.draw(ball, both ? say : 0, now, dt);
+  }
+
+  /* ---------- 소개로 넘어가기: 큰 글자는 알갱이로 사라지고, 띠는 고리로 풀리며 내려가 #about 옆에 자리 잡는다 ---------- */
+  const about = document.getElementById('about'), hello = about.querySelector('.intro'), header = document.querySelector('.site-header');
+  const LEAVE = 1.15, MEET = .5;                    // 넘어가는 길이, 본문이 화면 아래에서 들어오기 시작하는 때 (화면 높이 대비)
+  let say = 1, low = 0, begin = 0;                   // say: 글자가 남은 정도, low: 넘어간 정도(0~1), begin: 큰 글자가 다 펼쳐진 스크롤 위치
+  // 고리가 머무는 자리. 넓은 화면은 글 오른쪽, 좁은 화면은 이름 위
+  function rest() {
+    if (narrow.matches) { const top = 72, room = H - hello.offsetHeight + hello.firstElementChild.offsetTop - hello.offsetTop, h = Math.max(H * .3, room - top), d = Math.min(W * .84, h); return { x: W / 2, y: top + h / 2, size: d / Bloom.SIZE }; }
+    const css = getComputedStyle(about), inner = Math.min(W, about.offsetWidth) - parseFloat(css.paddingLeft) * 2, d = Math.min(inner - 660 - 24 > 380 ? inner - 640 : inner * .42, H * .72);
+    return { x: (W + inner) / 2 - d * .47, y: H * .54, size: d / Bloom.SIZE };
+  }
+  function goDown(dt) {
+    const to = settled ? clamp((scrollY - begin - H * .06) / (H * LEAVE)) : 0; low = dt ? low + (to - low) * (1 - Math.exp(-dt * 9)) : to; if (Math.abs(to - low) < .0005) low = to;
+    const met = clamp((scrollY - begin - H * MEET) / (H * .2));                                                     // 한 번에 건너뛰어도 소개 글이 들어오면 큰 글자는 남지 않는다
+    say = 1 - smooth(clamp(Math.max(low / .5, met))); me.style.setProperty('--say', say.toFixed(3));
+    if (low === 0 && !met) { ball.form = 0; return; }
+    meFoot.style.opacity = say;
+    const a = spot(W, H), b = rest(), k = smooth(clamp((low - .12) / .88)), dip = Math.sin(k * Math.PI) * H * .10;      // 아래로 가라앉았다가 자리로 떠오른다
+    Object.assign(ball, { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k) + dip, size: mix(a.size, b.size, k), form: clamp((low - .08) / .92) });
+  }
+  // 인트로의 끝과 본문의 소개가 겹치는 길이: 소개 글이 다 올라갈 때까지(좁은 화면은 이름까지) 띠가 화면에 머문다
+  function overlap() {
+    const main = document.querySelector('main'), tail = (narrow.matches ? hello : about).getBoundingClientRect().bottom - main.getBoundingClientRect().top + header.offsetHeight;
+    reel.style.marginBottom = -tail + 'px'; return tail + H * (1 + MEET);
+  }
+  function swapNav() {
+    const wait = !flat && reel.offsetWidth > 0 && header.getBoundingClientRect().top > 1;
+    header.classList.toggle('is-wait', wait); reel.classList.toggle('is-past', !flat && !wait);
   }
 
   /* ---------- 상태 ---------- */
@@ -163,7 +192,8 @@ void main(){
     live = !flat && !narrow.matches;
     reel.classList.toggle('is-on', !flat); reel.classList.toggle('is-live', live);
     if (!live) { reel.style.height = ''; items.forEach(el => el.removeAttribute('style')); reel.classList.remove('is-zoom', 'is-loading', 'is-wait'); }
-    if (flat) { [me, art, meFoot, ...words].forEach(b => b.removeAttribute('style')); settled = false; W = me.clientWidth; H = me.offsetHeight; if (W) { fitBloom(W, H); Object.assign(ball, spot(W, H), { open: 1 }); drawBloom(0, 0); } return; }
+    if (live || flat) meBox.style.height = '';
+    if (flat) { [me, art, meFoot, ...words].forEach(b => b.removeAttribute('style')); reel.style.marginBottom = ''; reel.classList.remove('is-full'); settled = false; low = 0; say = 1; swapNav(); W = me.clientWidth; H = me.offsetHeight; if (W) { fitBloom(W, H); Object.assign(ball, spot(W, H), { open: 1, form: 0 }); drawBloom(0, 0); } return; }
     if (!reel.offsetWidth) return;                  // 케이스 스터디를 보는 중
     W = stage.clientWidth; H = me.offsetHeight; fitBloom(W, H);
     if (live) {
@@ -171,14 +201,15 @@ void main(){
       const at = step ? pos / step : 0;
       cw = Math.min(W * .165, H * .26); ch = cw * TALL; step = cw + GAP; travel = (last - START) * step * RATE; zoom = H * 1.3;
       if (wasLive && pos < travel) pos = at * step;
-      reel.style.height = travel + zoom + H * 2.05 + 'px';                    // 옆으로 흐르기 + 커지기 + 잠깐 멈춤 + 본문이 덮는 동안
+      begin = travel + zoom; reel.style.height = begin + overlap() + 'px';     // 옆으로 흐르기 + 커지기 + 소개로 넘어가 함께 머무는 동안
       items.forEach(el => { el.style.width = cw + 'px'; el.style.height = ch + 'px'; });
       dash.style.width = cw * .16 + 'px'; dash.style.marginLeft = -cw * .08 + 'px';
       const dpr = Math.min(devicePixelRatio || 1, 2);
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       if (gl) { sizeGL(); if (loaded) drawMe(); }
       if (!wasLive) pos = goal();
-    }
+    } else { meBox.style.height = H * .5 + overlap() + 'px'; begin = meBox.getBoundingClientRect().top + scrollY + H * .5; }
+    swapNav();
     play();
   }
   const goal = () => clamp(-reel.getBoundingClientRect().top, 0, travel + zoom);
@@ -198,7 +229,7 @@ void main(){
       const n = i % 2 ? i - 1 : i, t = smooth(clamp((p - .04 - n * .015) / .72)), s = mix(a[n][2], b[n][2], t), gap = (c, j) => (c[i][j] - c[n][j]) / c[n][2] * s;
       put(el, mix(x + a[n][0], b[n][0], t) + mix(gap(a, 0), gap(b, 0), (join ? early : late)(t)), mix(y + a[n][1], b[n][1], t) + mix(gap(a, 1), gap(b, 1), (join ? late : early)(t)) + (n / 2 - 1) * Math.sin(t * Math.PI) * 110 * s, s, s);   // 옮기는 동안에는 줄 사이를 벌린다
     });
-    settled = p >= .83; if (!settled) bloom.leave();
+    reel.classList.toggle('is-full', p >= 1); settled = p >= .83; if (!settled) bloom.leave();
     meFoot.style.opacity = smooth(clamp((p - .74) / .2));
     nav.classList.toggle('is-on-me', y * (1 - k) < 30);   // 메뉴 글자가 소개 바탕 위에 오면 색을 바꾼다
   }
@@ -301,7 +332,7 @@ void main(){
     const d = cards[pick], line = quiet && p === 0 ? d.lift / 20 : 0;
     dash.style.transform = `translate(${d.x.toFixed(1)}px, ${(-d.y - ch / 2 - 15).toFixed(1)}px) scaleX(${line.toFixed(3)})`;
     reel.classList.toggle('is-zoom', p > 0);
-    if (p === 0) nav.classList.remove('is-on-me');
+    if (p === 0) { nav.classList.remove('is-on-me'); reel.classList.remove('is-full'); settled = false; }
     if (p > 0) { const c = cards[last]; growMe(p, W / 2 + c.x - cw / 2, H / 2 - c.y - ch / 2, cw, ch); }
     return phase !== 'rest' || pos !== to || pow !== 0 || moving || (click && cp < 1);
   }
@@ -316,7 +347,7 @@ void main(){
     ruler.classList.toggle('is-off', meTop < H * .6);
     barTitle.textContent = vis[n].names[reel.dataset.lang].split('|')[0]; barNum.textContent = `${n + 1}/${vis.length}`;
     setTicks(clamp((H - top) / (meTop - top)));
-    if (meTop < H) growMe(clamp((H * .6 - meTop) / (H * 1.1)), 15, 0, W - 30, h);
+    if (meTop < H) growMe(clamp((H * .6 - meTop) / (H * 1.1)), 15, 0, W - 30, h); else { reel.classList.remove('is-full'); settled = false; }
     nav.classList.toggle('is-on-me', meTop < 24);
   }
 
@@ -326,13 +357,15 @@ void main(){
     if (!seen || flat || document.hidden || !reel.offsetWidth) return;
     const dt = Math.min(now - prev, 50) / 1000; prev = now;
     let more = false;
+    if (live && scrollY > begin + H * MEET) { pos = goal(); if (loaded) phase = 'rest'; }
     if (!live) drawNarrow(); else if (gl) more = drawLive(now, dt);
     if (swayFlower(now, dt) || more) raf = requestAnimationFrame(frame);
   }
-  // 소개가 보이는 동안에는 구슬이 출렁이고 커서를 따라간다. 본문이 다 덮으면 쉰다
+  // 소개가 보이는 동안에는 띠가 흐르고 커서를 따라 인다. 화면 밖으로 나가면 쉰다
   function swayFlower(now, dt) {
     const on = live ? pos > travel : meBox.getBoundingClientRect().top < H;
-    if (!on || reel.getBoundingClientRect().bottom < H) return false;
+    if (!on || reel.getBoundingClientRect().bottom < 0) { low = 0; return false; }
+    goDown(dt);
     drawBloom(now, dt);
     return true;
   }
@@ -365,17 +398,17 @@ void main(){
   for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => { drag = null; });
   const stir = e => {
     if (flat || !settled) return;
-    const r = me.getBoundingClientRect(); bloom.stir(e.clientX - r.left, e.clientY - r.top);
+    const r = me.getBoundingClientRect(); if (r.bottom > 0) bloom.stir(e.clientX - r.left, e.clientY - r.top);
   };
-  for (const t of ['pointermove', 'pointerdown']) stage.addEventListener(t, stir, { passive: true });
-  for (const t of ['pointerleave', 'pointercancel']) stage.addEventListener(t, () => bloom.leave());
-  stage.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') bloom.leave(); });
-  addEventListener('scroll', play, { passive: true });
+  for (const t of ['pointermove', 'pointerdown']) addEventListener(t, stir, { passive: true });      // 본문의 소개가 위에 있어도 띠는 커서를 따라 인다
+  document.documentElement.addEventListener('pointerleave', () => bloom.leave()); addEventListener('pointercancel', () => bloom.leave());
+  addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') bloom.leave(); });
+  addEventListener('scroll', () => { swapNav(); play(); }, { passive: true });
   document.addEventListener('visibilitychange', play);
   // 카드로 들어갔다가 뒤로 오면 보던 카드로 돌아온다
   addEventListener('hashchange', () => { if (!location.hash && returnTo !== null) { const y = returnTo; requestAnimationFrame(() => { jump(y); pos = goal(); play(); }); } });
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) play(); }).observe(reel);
-  new ResizeObserver(layout).observe(stage);
+  const sizes = new ResizeObserver(layout); sizes.observe(stage); sizes.observe(about);
   still.addEventListener('change', layout); narrow.addEventListener('change', () => { layout(); prepare(); });
 
   /* ---------- 시작 ---------- */
