@@ -3,7 +3,7 @@
 // - 모바일(900px 이하): 첫 화면 위로 세로 목록이 물결치듯 올라오고, 끝에서 소개가 커진다
 // - 카드를 누르면 js/cover.js가 같은 장면을 화면 전체로 키우며 케이스 스터디로 잇는다 (data-cover = 장면 이름)
 // - 카드 추가·순서는 index.html의 .reel__cards. data-ko / data-en = 제목|종류. 썸네일은 cover.js 장면을 캡처한 images/intro (세로 1000×1900, 모바일용 가로 -wide 1400×700)
-// - 소개는 큰 글자 + 꽃구슬(js/bloom.js). 다 커지면 글자도 구슬과 한 캔버스에 그려, 커서가 겹친 곳을 지나면 같이 휘고 흩어진다
+// - 소개는 큰 글자 + 꽃구슬(js/bloom.js). 다 커지면 글자도 구슬과 한 캔버스에 그려, 겹친 곳이 유리 속처럼 휜다
 // - 언어는 #top의 data-lang(ko | en). 바꾼 뒤 reelchange 이벤트를 보내면 다시 그린다
 // - 움직임 줄이기, WebGL이 없거나 이미지를 읽을 수 없으면(파일로 직접 열기) 카드 줄과 소개만 평범하게 보인다
 (() => {
@@ -111,8 +111,8 @@ void main(){
     edges(gl.LINEAR_MIPMAP_LINEAR);
   }
   /* ---------- 소개 카드의 그림: 바탕 그라데이션과 꽃구슬 (js/bloom.js) ---------- */
-  const flower = $('.me__flower'), bloom = Bloom(flower), ball = { x: 0, y: 0, size: 1, open: 0 };   // ball: 지금 화면에서 구슬의 가운데, 크기, 점으로 풀린 정도
-  let settled = false, inked = false;               // settled: 글자가 제자리에 다 왔다(그때부터 구슬과 한 화면에 그려 같이 흩어진다), inked: 그릴 글자가 준비됐다
+  const flower = $('.me__flower'), bloom = Bloom(flower), ball = { x: 0, y: 0, size: 1, open: 0 };   // ball: 지금 화면에서 구슬의 가운데, 크기, 출렁이는 정도
+  let settled = false, inked = false;               // settled: 글자가 제자리에 다 왔다(그때부터 구슬과 한 화면에 그려 같이 휜다), inked: 그릴 글자가 준비됐다
   function paintMe() {
     const css = getComputedStyle(me), x = art.getContext('2d'), g = x.createLinearGradient(256, 0, 0, 256);
     g.addColorStop(0, css.getPropertyValue('--m0').trim()); g.addColorStop(.8, css.getPropertyValue('--m1').trim()); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
@@ -143,8 +143,10 @@ void main(){
     writeWords(x, w, h); upload(cards[last], t, w, h);
   }
   // 캔버스를 화면에 맞춘다. 너무 큰 화면에서는 해상도를 조금 낮춘다
-  function fitBloom(w, h) { bloom.resize(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(4e6 / (w * h)))); inked = false; }
+  let sharp = 4e6, lag = 0;                          // sharp: 구슬 캔버스의 최대 픽셀 수. 그리기가 버거운 기기에서는 한 단계씩 줄인다
+  function fitBloom(w, h) { bloom.resize(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(sharp / (w * h)))); inked = false; }
   function drawBloom(now, dt) {
+    if (settled && dt) { lag += (dt - lag) * .04; if (lag > .026 && sharp > 1.2e6) { sharp = Math.min(sharp, W * H * 4) / 1.7; lag = .012; fitBloom(W, H); } }
     if (settled && !inked && bloom.words) { const [t, x] = paper(W, H, flower.width / W); writeWords(x, W, H); bloom.text(t, getComputedStyle(words[0]).color); inked = true; }
     const both = settled && bloom.words; me.classList.toggle('is-drawn', both);
     bloom.draw(ball, both ? 1 : 0, now, dt);
@@ -327,7 +329,7 @@ void main(){
     if (!live) drawNarrow(); else if (gl) more = drawLive(now, dt);
     if (swayFlower(now, dt) || more) raf = requestAnimationFrame(frame);
   }
-  // 소개가 보이는 동안에는 구슬이 천천히 돌고 커서에 흩어진다. 본문이 다 덮으면 쉰다
+  // 소개가 보이는 동안에는 구슬이 출렁이고 커서를 따라간다. 본문이 다 덮으면 쉰다
   function swayFlower(now, dt) {
     const on = live ? pos > travel : meBox.getBoundingClientRect().top < H;
     if (!on || reel.getBoundingClientRect().bottom < H) return false;
