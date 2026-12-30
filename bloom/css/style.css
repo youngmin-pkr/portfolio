@@ -306,6 +306,15 @@ main { overflow-x: clip; }
 .hero-web { position: relative; margin-bottom: 7%; }
 .is-on .hero-web { margin-bottom: 0; }
 .hero-web .phone { position: absolute; right: -3%; bottom: -14%; width: 27%; }
+/* 웹 배너: 비율이 달라도 자르지 않는다 */
+.banners { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 32px 24px; align-items: start; }
+.banner { margin: 0; min-width: 0; }
+.banner--wide { grid-column: 1 / -1; }
+.banner img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.banner figcaption { margin-top: 12px; display: flex; flex-direction: column; }
+.banner strong { font-size: 18px; }
+.banner span { color: var(--ink-2); }
+.banners__soon { grid-column: 1 / -1; margin: 0; padding: 40px 24px; border: 1px dashed var(--mark); border-radius: 16px; text-align: center; color: var(--muted); }
 
 /* ===== 케이스 스터디 ===== */
 .case { scroll-margin-top: 120px; max-width: calc(1120px + var(--pad) * 2); display: flex; flex-direction: column; gap: 24px; padding-block: 24px 96px; }
@@ -327,6 +336,7 @@ main { overflow-x: clip; }
 /* 웹 화면 캡처 */
 .shot { display: block; width: 100%; height: auto; border-radius: 12px; }
 .case__site { align-self: flex-start; }
+.case__pc { display: none; margin: 0; font-size: 15px; }
 .ba.ba--web { grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 24px; }
 .ba--web .ba__item { padding-block: 0; justify-content: flex-start; align-items: stretch; }
 .ba--web .ba__item > img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border: 0; border-radius: 12px; }
@@ -394,6 +404,8 @@ main { overflow-x: clip; }
   .is-on .case__hero > :is(.phones, .hero-web) { align-self: center; justify-self: center; }
   .is-on .case__hero > .phones { width: min(100%, 44svh); }
   .is-on .case__hero > .hero-web { width: min(94%, 40svh); }
+  .case__pc { display: block; }
+  .lead-work__site { display: none; } /* 휴대폰에서는 케이스 스터디로만 안내한다 */
   .stage__head { padding: 24px; gap: 16px; }
   .feature { grid-template-columns: minmax(0, 1fr); }
   .feature > :is(.ph, .phone) { width: 200px; justify-self: center; }
