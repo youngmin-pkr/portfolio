@@ -1,7 +1,7 @@
-// 소개 화면의 꽃공: 고운 알갱이 이십만 개로 이룬 얇은 막이 공처럼 겹겹이 감싼 형태와 그 위의 큰 글자
+// 소개 화면의 꽃공: 고운 알갱이 삼십만 개로 이룬 얇은 막이 공처럼 겹겹이 감싼 형태와 그 위의 큰 글자
 // - 막은 쉬지 않고 일렁이며 접히고 말린다(veil). 스크롤하면 꽃처럼 벌어졌다가(form .5) 다시 둥글게 다듬어진다(form 1)
 // - 알갱이 하나하나가 작은 구슬로 보이고, 접힌 면에 명암이 진다. 한쪽은 늘 고운 가루로 풀려 있다
-// - 커서가 지나간 자리는 알갱이가 가볍게 일었다가 가라앉고, 공 전체가 커서 쪽으로 천천히 기운다. 덩어리는 만들지 않는다
+// - 커서가 지나간 자리는 크게 흐트러졌다가 천천히 가라앉고(marks), 공 전체가 커서 쪽으로 천천히 기운다. 덩어리는 만들지 않는다
 // - 글자는 커서 둘레에서 물결처럼 휘고, 첫 구절과 나머지가 차례로 알갱이로 흩어진다(words)
 // - 카드 안에 작게 있을 때(open 0)는 언제나 같은 모습이다
 // - 좌표는 모두 캔버스의 CSS 픽셀. WebGL이 없으면 부드러운 공 하나만 그리고(words = false) 글자는 원래 글자가 그대로 보인다
@@ -26,7 +26,7 @@ uniform vec4 uHand;             // xy = 커서, zw = 커서가 쓸고 간 방향
 `;
   const BEADS = COMMON + `
 attribute vec3 a;               // x = 둘레(0~1), y = 높이(-1~1)로 나타낸 공 위의 자리, z = 알갱이마다 다른 값
-uniform vec3 uTurn; uniform float uBead, uForm;
+uniform vec3 uTurn; uniform float uBead, uForm; uniform vec4 uMark[16];      // 커서가 지나간 자리: xy = 위치, z = 흐트러진 정도, w = 쓸고 간 방향
 varying vec3 vN; varying vec3 vC; varying float vGlow; varying float vGrain;
 float ease(float a, float b){ return smoothstep(a, b, uForm); }
 // 공을 감싼 얇은 막. 물결을 여러 번 겹쳐 밀면 막이 접히고 말리면서 겹친 자리에 선이 생긴다. layer: 몇 번째 겹
@@ -54,22 +54,25 @@ void main(){
   // 한쪽은 늘 고운 가루로 풀려 있고, 그 자리가 천천히 돌아간다
   float loose = smoothstep(.30, 1., dot(normalize(p0 + 1e-5), vec3(cos(t * .13 + .5), .55 * sin(t * .1 + 1.), sin(t * .13 + .5))));
   float spread = .010 * h2 + loose * (.03 * h2 + .30 * pow(h2, 7.)) * (1. - done * .4) + burst * (.012 * h2 + .55 * pow(h2, 12.));
-  vec2 g = (p.xy * R + uBall.xy - uHand.xy) / (R * .30); float near = exp(-dot(g, g)) * uAct;
-  spread += near * (.03 * h2 + .20 * h2 * h2 * h2); p.xy += uHand.zw * near * (.25 + h2);
+  // 지나간 자리마다 흐트러진 정도가 따로 남아 천천히 가라앉는다. 알갱이마다 퍼지는 폭과 돌아오는 때가 다르다
+  vec2 push = vec2(0.); float near = 0.;
+  for (int i = 0; i < 16; i++) { vec4 k = uMark[i]; if (k.z > .002) { vec2 g = p.xy - k.xy; float s = exp(-dot(g, g) / .13) * k.z; near += s; push += s * (g * 1.3 + vec2(cos(k.w), sin(k.w)) * .30); } }
+  near = 1. - exp(-near * 1.3); near = pow(near, .75 + 1.1 * h3); p.xy += push / (1. + length(push) * 2.) * near * (.18 + 1.2 * h2 * h2);
+  spread += near * (.05 * h2 + .72 * h2 * h2 * h2);
   p += normalize(n * .8 + vec3(sin(h * 91. + t * .5), cos(h * 57. + t * .4), sin(h * 23. - t * .3))) * spread;
   float far = 1. / (1. - p.z * .16);                                                                    // 가까운 쪽이 조금 크다
   vec2 at = uBall.xy + p.xy * R * far; gl_Position = vec4(at / uSize * 2. - 1., -p.z * .45, 1.);
-  gl_PointSize = uBead * uDpr * far * (.75 + .5 * h3) * .8;
+  gl_PointSize = uBead * uDpr * far * (.75 + .5 * h3) * .74;
 
   /* 빛깔: 얼음빛 바탕에 하늘, 라일락, 살구가 넓게 스친다 */
   vec3 c = p0 * 1.1 + vec3(0., 0., t * .10); c += .7 * sin(c.yzx * 1.4 + vec3(t * .21, 1. - t * .17, 2.));
   float k1 = sin(c.x * 1.5 + c.y) * .5 + .5, k2 = sin(c.y * 1.6 - c.z * 1.2 + 2.) * .5 + .5;
-  vec3 col = mix(vec3(.76, .85, 1.), vec3(.87, .82, 1.), k1); col = mix(col, vec3(1., .87, .81), smoothstep(.62, .98, k2) * .9);
-  col = mix(col, pow(col, vec3(2., 1.8, 1.4)), done * .8);                                                // 소개 옆에서는 바탕에 묻히지 않게 한 단계 짙게
+  vec3 col = mix(vec3(.76, .85, 1.), vec3(.86, .835, 1.), k1); col = mix(col, vec3(1., .87, .81), smoothstep(.62, .98, k2) * .9);
+  col = mix(col, pow(col, vec3(2., 1.72, 1.38)), done * .8);                                                // 소개 옆에서는 바탕에 묻히지 않게 한 단계 짙게
   float lit = dot(n, normalize(vec3(-.45, .72, .55)));
   float dark = clamp(1. - smoothstep(-.30, .85, lit) + .45 * smoothstep(.92, .55, length(p0)) * (1. - burst * .7), 0., 1.);
-  col = mix(col * 1.05, mix(col * vec3(.60, .58, .90), vec3(.44, .46, .87), .55), dark * mix(.72, .95, done));             // 접힌 면의 명암. 그늘은 언제나 맑은 남보라라서 살구빛이 탁해지지 않는다
-  col = mix(col, vec3(.60, .62, .93), .50 * smoothstep(.35, -.8, p.z));                                   // 안쪽과 뒤쪽은 깊어 보인다
+  col = mix(col * 1.05, mix(col * vec3(.59, .60, .905), vec3(.425, .478, .872), .55), dark * mix(.72, .95, done));             // 접힌 면의 명암. 그늘은 언제나 맑은 푸른빛라서 살구빛이 탁해지지 않는다
+  col = mix(col, vec3(.59, .64, .935), .50 * smoothstep(.35, -.8, p.z));                                   // 안쪽과 뒤쪽은 깊어 보인다
   vec3 r = reflect(vec3(0., 0., -1.), n); vGlow = clamp(smoothstep(.55, .95, dot(r, normalize(vec3(-.45, .75, .45)))) + .5 * smoothstep(.8, .97, dot(r, normalize(vec3(.75, .1, .55)))), 0., 1.) * .8;
   vC = col * (.90 + .20 * h3); vN = n; vGrain = 1.;
 }`, BEAD = `
@@ -102,7 +105,7 @@ void main(){
     return u;
   };
   const shared = ['uSize', 'uDpr', 'uTime', 'uAct', 'uOpen', 'uBall', 'uHand'];
-  const beads = make(BEADS, BEAD, [...shared, 'uTurn', 'uBead', 'uForm']), sheet = make('attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }', SHEET, [...shared, 'uText', 'uInk', 'uWords', 'uPass']);
+  const beads = make(BEADS, BEAD, [...shared, 'uTurn', 'uBead', 'uForm', 'uMark']), sheet = make('attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }', SHEET, [...shared, 'uText', 'uInk', 'uWords', 'uPass']);
   if (!beads || !sheet) return plain;
   const quad = gl.createBuffer(), dots = gl.createBuffer(); let count = 0;
   gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0);
@@ -122,6 +125,7 @@ void main(){
 
   /* ---------- 움직임 ---------- */
   let W = 0, H = 0, dpr = 1, ball = null, from = null, act = 0, clock = 0;
+  const marks = Array.from({ length: 16 }, () => ({ x: 0, y: 0, to: 0, now: 0, way: 0 })), seat = new Float32Array(64);      // to: 흐트러질 정도, now: 지금 정도. now가 to를 부드럽게 따라간다
   const hand = [0, 0], sweep = [0, 0], lean = [0, 0], near = (v, to, k, dt) => v + (to - v) * (1 - Math.exp(-dt * k));
 
   const api = {
@@ -130,7 +134,7 @@ void main(){
     resize(w, h, ratio) {
       if (w === W && h === H && ratio === dpr) return;
       W = w; H = h; dpr = ratio; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-      const R = Math.min(w, h) * .45; fill(Math.round(Math.min(2e5, 7 * R * R / 2.4 * Math.min(1, .35 + dpr * .65))));       // 해상도를 낮추면 알갱이도 줄인다
+      const R = Math.min(w, h) * .45; fill(Math.round(Math.min(3e5, 7 * R * R / 2.4 * Math.min(1, .35 + dpr * .65))));       // 해상도를 낮추면 알갱이도 줄인다
     },
     // 글자를 그린 캔버스(투명 바탕). 화면 전체와 같은 비율이어야 한다
     text(c, ink) {
@@ -142,6 +146,13 @@ void main(){
       if (from) { const mx = (x - from[0]) / R, my = (y - from[1]) / R; act = Math.min(1, act + Math.hypot(mx, my) * 1.6); sweep[0] += mx * .5; sweep[1] += my * .5; }
       else { hand[0] = x; hand[1] = y; act = Math.max(act, .45); }
       const far = Math.hypot(...sweep); if (far > .22) { sweep[0] *= .22 / far; sweep[1] *= .22 / far; }
+      // 가까운 자국이 있으면 되살리고, 없으면 가장 많이 가라앉은 자국을 옮겨 쓴다. 아직 흐트러져 있는 자국은 옮기지 않는다(그 자리가 확 돌아가지 않게)
+      if (ball) {
+        const mx = (x - ball.x) / R, my = (ball.y - y) / R, step = from ? Math.hypot(x - from[0], y - from[1]) / R : .15, way = from && step > .002 ? Math.atan2(from[1] - y, x - from[0]) : 0;
+        let k = marks[0], gap = 9; for (const m of marks) { const g = m.now > .02 ? Math.hypot(m.x - mx, m.y - my) : 9; if (g < gap) { gap = g; k = m; } }
+        if (gap > .26) { const rest = marks.reduce((a, m) => m.now < a.now ? m : a); if (rest.now < .02) { Object.assign(rest, { x: mx, y: my, to: 0, now: 0, way }); k = rest; gap = 0; } }
+        if (gap < .5) k.to = Math.min(1, k.to + .10 + step * 1.6);
+      }
       from = [x, y];
     },
     leave() { from = null; },
@@ -153,6 +164,7 @@ void main(){
         sweep[i] *= Math.exp(-dt * 2.2); if (from) hand[i] = near(hand[i], from[i], 9, dt);
         lean[i] = near(lean[i], from ? Math.max(-1, Math.min(1, (from[i] - [x, y][i]) / R)) * .22 : 0, 2, dt);
       }
+      marks.forEach((m, i) => { m.to *= Math.exp(-dt * .55); m.now += (m.to - m.now) * (1 - Math.exp(-dt * 3.2)); if (m.now < .004 && m.to < .02) m.now = m.to = 0; seat.set([m.x, m.y, m.now, m.way], i * 4); });
       const ease = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, o = ease(form / .46), e = ease((form - .5) / .5), t = clock;
       const turn = [(-.42 + Math.sin(t * .26) * .22 * open) * (1 - o * .8) * (1 - e) + (.30 + Math.sin(t * .3) * .25) * e + lean[0] * open, (.38 + Math.sin(t * .21) * .16 * open) * (1 - o * .7) * (1 - e) + (.86 + Math.sin(t * .24) * .14) * e + lean[1] * open, .35 + t * .05 + o * .9 + e * 1.4];
       const use = p => {
@@ -162,7 +174,7 @@ void main(){
       const cover = pass => { gl.uniform1f(sheet.uPass, pass); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); };
       gl.viewport(0, 0, canvas.width, canvas.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       use(sheet); gl.uniform3f(sheet.uWords, ...words); cover(0);
-      use(beads); gl.uniform3f(beads.uTurn, ...turn); gl.uniform1f(beads.uForm, form); gl.uniform1f(beads.uBead, R * Math.sqrt(7 / count) * 1.9);
+      use(beads); gl.uniform3f(beads.uTurn, ...turn); gl.uniform1f(beads.uForm, form); gl.uniform4fv(beads.uMark, seat); gl.uniform1f(beads.uBead, R * Math.sqrt(7 / count) * 1.9);
       gl.enable(gl.DEPTH_TEST); gl.bindBuffer(gl.ARRAY_BUFFER, dots); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.POINTS, 0, count); gl.disable(gl.DEPTH_TEST);
       if (words[0] + words[1] > 0) { use(sheet); cover(1); }
     },

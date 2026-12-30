@@ -181,8 +181,7 @@ main { position: relative; z-index: 1; }
 #about { gap: 0; padding-bottom: 0; }
 .intro { padding-block: clamp(24px, 9svh, 96px) 56px; display: flex; flex-direction: column; }
 .intro__name { margin: 16px 0 0; font-size: clamp(36px, 3.6vw, 52px); line-height: 1.2; font-weight: 600; letter-spacing: -.045em; }
-.intro__role { margin: 4px 0 0; font-size: clamp(20px, 1.8vw, 26px); line-height: 1.4; letter-spacing: -.03em; }
-.intro__lead { margin: 20px 0 0; font-size: 17px; color: var(--ink-2); }
+.intro__lead { margin: 12px 0 0; font-size: 17px; color: var(--ink-2); }
 .facts { display: grid; grid-template-columns: 136px minmax(0, 1fr); column-gap: 24px; width: min(56%, 660px); padding-bottom: 104px; }
 .facts > * { margin: 0; padding: 32px 0 40px; border-top: 1px solid var(--ink); }
 .facts__title { font-size: 16px; line-height: 1.6; font-weight: 600; }
@@ -447,7 +446,7 @@ main { overflow-x: clip; }
 /* 소개, 좁은 화면: 꽃공은 이름 위에 머물다가 이름과 함께 올라간다 */
 @media (max-width: 900px) {
   .intro { min-height: calc(100svh - 124px); justify-content: flex-end; padding-block: 0 40px; }
-  .intro__lead { margin-top: 16px; font-size: 16px; }
+  .intro__lead { margin-top: 8px; font-size: 16px; }
   .facts { grid-template-columns: minmax(0, 1fr); width: 100%; padding-bottom: 88px; }
   .facts > * { padding: 0 0 48px; border: 0; }
   .facts__title { padding: 16px 0; border-top: 1px solid var(--ink); }
