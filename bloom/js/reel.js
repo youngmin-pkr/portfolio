@@ -3,7 +3,7 @@
 // - 모바일(900px 이하): 첫 화면 위로 세로 목록이 물결치듯 올라오고, 끝에서 소개가 커진다
 // - 카드를 누르면 js/cover.js가 같은 장면을 화면 전체로 키우며 케이스 스터디로 잇는다 (data-cover = 장면 이름)
 // - 카드 추가·순서는 index.html의 .reel__cards. data-ko / data-en = 제목|종류. 썸네일은 cover.js 장면을 캡처한 images/intro (세로 1000×1900, 모바일용 가로 -wide 1400×700)
-// - 소개는 큰 글자 + 알갱이로 된 띠(js/bloom.js). 더 스크롤하면 글자는 알갱이로 사라지고 띠는 활짝 피었다가 굵은 줄 다발로 감기며 본문의 소개(#about) 옆으로 내려간다
+// - 소개는 큰 글자 + 알갱이 막으로 된 꽃공(js/bloom.js). 더 스크롤하면 글자는 알갱이로 사라지고 꽃공은 활짝 피었다가 둥글게 다듬어지며 본문의 소개(#about) 옆으로 내려간다
 // - 언어는 #top의 data-lang(ko | en). 바꾼 뒤 reelchange 이벤트를 보내면 다시 그린다
 // - 움직임 줄이기, WebGL이 없거나 이미지를 읽을 수 없으면(파일로 직접 열기) 카드 줄과 소개만 평범하게 보인다
 (() => {
@@ -110,14 +110,14 @@ void main(){
     gl.generateMipmap(gl.TEXTURE_2D);
     edges(gl.LINEAR_MIPMAP_LINEAR);
   }
-  /* ---------- 소개 카드의 그림: 바탕 그라데이션과 띠 (js/bloom.js) ---------- */
-  const flower = $('.me__flower'), bloom = Bloom(flower), ball = { x: 0, y: 0, size: 1, open: 0, form: 0 };   // ball: 지금 화면에서 띠의 가운데, 크기, 움직이는 정도, 고리로 풀린 정도
-  let settled = false, inked = false;               // settled: 글자가 제자리에 다 왔다(그때부터 띠와 한 화면에 그려 같이 휜다), inked: 그릴 글자가 준비됐다
+  /* ---------- 소개 카드의 그림: 바탕 그라데이션과 꽃공 (js/bloom.js) ---------- */
+  const flower = $('.me__flower'), bloom = Bloom(flower), ball = { x: 0, y: 0, size: 1, open: 0, form: 0 };   // ball: 지금 화면에서 꽃공의 가운데, 크기, 움직이는 정도, 고리로 풀린 정도
+  let settled = false, inked = false;               // settled: 글자가 제자리에 다 왔다(그때부터 꽃공과 한 화면에 그려 같이 휜다), inked: 그릴 글자가 준비됐다
   function paintMe() {
     const css = getComputedStyle(me), x = art.getContext('2d'), g = x.createLinearGradient(256, 0, 0, 256);
     g.addColorStop(0, css.getPropertyValue('--m0').trim()); g.addColorStop(.8, css.getPropertyValue('--m1').trim()); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
   }
-  // 띠의 가운데와 크기. 카드 그림(WebGL)과 커지는 화면(DOM)이 같은 값을 쓴다
+  // 꽃공의 가운데와 크기. 카드 그림(WebGL)과 커지는 화면(DOM)이 같은 값을 쓴다
   const spot = (w, h) => ({ size: (h > w ? Math.min(w * .98, h * .6) : Math.min(h * .84, w * .56)) / Bloom.SIZE, x: w * .5, y: h * .5 });
   // 큰 글자의 자리: 세로 칸이면 다섯 줄, 가로 칸이면 세 줄. 낱말마다 [왼쪽, 위, 크기]
   function setWords(w, h) {
@@ -144,7 +144,7 @@ void main(){
     writeWords(x, w, h); upload(cards[last], t, w, h);
   }
   // 캔버스를 화면에 맞춘다. 너무 큰 화면에서는 해상도를 조금 낮춘다
-  let sharp = 4e6, lag = 0;                          // sharp: 띠 캔버스의 최대 픽셀 수. 그리기가 버거운 기기에서는 한 단계씩 줄인다
+  let sharp = 4e6, lag = 0;                          // sharp: 꽃공 캔버스의 최대 픽셀 수. 그리기가 버거운 기기에서는 한 단계씩 줄인다
   function fitBloom(w, h) { bloom.resize(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(sharp / (w * h)))); inked = false; }
   function drawBloom(now, dt) {
     if (settled && dt) { lag += (dt - lag) * .04; if (lag > .026 && sharp > 1.2e6) { sharp = Math.min(sharp, W * H * 4) / 1.7; lag = .012; fitBloom(W, H); } }
@@ -154,12 +154,12 @@ void main(){
   }
 
   /* ---------- 소개로 넘어가기: 큰 글자의 뜻 그대로 간다. 화면은 멈춰 있고
-     1) 피우고: 감긴 띠가 활짝 피어나고, 그사이 글자가 위에서부터 꽃가루처럼 흩어진다. 다 피었을 때는 글자가 없다
-     2) 다듬고: 꽃이 굵은 줄 다발로 다듬어지며 #about 옆으로 내려간다 ---------- */
+     1) 피우고: 막이 활짝 피어나고, 그사이 글자가 위에서부터 꽃가루처럼 흩어진다. 다 피었을 때는 글자가 없다
+     2) 다듬고: 꽃이 둥글게 다듬어지며 #about 옆으로 내려간다 ---------- */
   const about = document.getElementById('about'), hello = about.querySelector('.intro'), header = document.querySelector('.site-header');
   const LEAVE = 2.1, MEET = 1.6;                     // 넘어가는 길이, 본문이 화면 아래에서 들어오기 시작하는 때 (화면 높이 대비)
   let say = [1, 1], low = 0, begin = 0;              // say: 첫 구절과 나머지가 남은 정도, low: 넘어간 정도(0~1), begin: 큰 글자가 다 펼쳐진 스크롤 위치
-  // 띠가 머무는 자리. 넓은 화면은 글 오른쪽, 좁은 화면은 이름 위
+  // 꽃공이 머무는 자리. 넓은 화면은 글 오른쪽, 좁은 화면은 이름 위
   function rest() {
     if (narrow.matches) { const top = 72, room = H - hello.offsetHeight + hello.firstElementChild.offsetTop - hello.offsetTop, h = Math.max(H * .3, room - top), d = Math.min(W * .84, h); return { x: W / 2, y: top + h / 2, size: d / Bloom.SIZE }; }
     const css = getComputedStyle(about), inner = Math.min(W, about.offsetWidth) - parseFloat(css.paddingLeft) * 2, d = Math.min(inner - 660 - 24 > 380 ? inner - 640 : inner * .42, H * .72);
@@ -175,7 +175,7 @@ void main(){
     const a = spot(W, H), b = rest(), k = smooth(clamp((low - .56) / .40)), dip = Math.sin(k * Math.PI) * H * .08;      // 다 핀 다음, 다듬어지면서 아래로 가라앉았다가 자리로 간다
     Object.assign(ball, { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k) + dip, size: mix(a.size, b.size, k), form: clamp((low - .04) / .92) });
   }
-  // 인트로의 끝과 본문의 소개가 겹치는 길이: 소개 글이 다 올라갈 때까지(좁은 화면은 이름까지) 띠가 화면에 머문다
+  // 인트로의 끝과 본문의 소개가 겹치는 길이: 소개 글이 다 올라갈 때까지(좁은 화면은 이름까지) 꽃공이 화면에 머문다
   function overlap() {
     const main = document.querySelector('main'), tail = (narrow.matches ? hello : about).getBoundingClientRect().bottom - main.getBoundingClientRect().top + header.offsetHeight;
     reel.style.marginBottom = -tail + 'px'; return tail + H * (1 + MEET);
@@ -365,7 +365,7 @@ void main(){
     if (!live) drawNarrow(); else if (gl) more = drawLive(now, dt);
     if (swayFlower(now, dt) || more) raf = requestAnimationFrame(frame);
   }
-  // 소개가 보이는 동안에는 띠가 흐르고 커서를 따라 인다. 화면 밖으로 나가면 쉰다
+  // 소개가 보이는 동안에는 꽃공이 흐르고 커서를 따라 인다. 화면 밖으로 나가면 쉰다
   function swayFlower(now, dt) {
     const on = live ? pos > travel : meBox.getBoundingClientRect().top < H;
     if (!on || reel.getBoundingClientRect().bottom < 0) { low = 0; return false; }
@@ -404,7 +404,7 @@ void main(){
     if (flat || !settled) return;
     const r = me.getBoundingClientRect(); if (r.bottom > 0) bloom.stir(e.clientX - r.left, e.clientY - r.top);
   };
-  for (const t of ['pointermove', 'pointerdown']) addEventListener(t, stir, { passive: true });      // 본문의 소개가 위에 있어도 띠는 커서를 따라 인다
+  for (const t of ['pointermove', 'pointerdown']) addEventListener(t, stir, { passive: true });      // 본문의 소개가 위에 있어도 꽃공은 커서를 따라 인다
   document.documentElement.addEventListener('pointerleave', () => bloom.leave()); addEventListener('pointercancel', () => bloom.leave());
   addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') bloom.leave(); });
   addEventListener('scroll', () => { swapNav(); play(); }, { passive: true });
