@@ -272,6 +272,7 @@ main { position: relative; z-index: 1; }
 .work { scroll-margin-top: 110px; outline: none; }
 .work h3 { margin: 4px 0; font-size: 18px; }
 .work p { margin: 0; color: var(--ink-2); }
+.work__site { margin-top: 16px; }
 .work > :is(.ph, img) { width: 100%; height: auto; margin-bottom: 12px; border-radius: 16px; }
 
 /* ===== 표지 장면 (js/cover.js): 큰 이름 + 비스듬한 휴대폰 + 소품 ===== */
