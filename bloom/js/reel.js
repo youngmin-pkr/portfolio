@@ -1,10 +1,10 @@
 // 인트로: 작업 카드가 휘며 날아와 아치로 늘어서고, 스크롤하면 옆으로 흐르다가 마지막 소개 카드가 커져 화면을 채운다
 // - PC: 붙어 있는 화면(.reel__stage) 하나. 카드는 WebGL로 그리고, 같은 자리에 투명한 링크를 겹쳐 클릭과 키보드를 받는다
-// - 모바일(900px 이하): 어두운 첫 화면 위로 세로 목록이 물결치듯 올라오고, 끝에서 소개가 커진다
+// - 모바일(900px 이하): 첫 화면 위로 세로 목록이 물결치듯 올라오고, 끝에서 소개가 커진다
 // - 카드를 누르면 js/cover.js가 같은 장면을 화면 전체로 키우며 케이스 스터디로 잇는다 (data-cover = 장면 이름)
 // - 카드 추가·순서는 index.html의 .reel__cards. data-ko / data-en = 제목|종류. 썸네일은 cover.js 장면을 캡처한 images/intro (세로 1000×1900, 모바일용 가로 -wide 1400×700)
 // - 소개는 큰 글자 + 꽃구슬(js/bloom.js). 다 커지면 글자도 구슬과 한 캔버스에 그려, 커서가 겹친 곳을 지나면 같이 휘고 흩어진다
-// - 언어는 #top의 data-lang(ko | en), 색은 data-tone(css). 바꾼 뒤 reelchange 이벤트를 보내면 다시 그린다
+// - 언어는 #top의 data-lang(ko | en). 바꾼 뒤 reelchange 이벤트를 보내면 다시 그린다
 // - 움직임 줄이기, WebGL이 없거나 이미지를 읽을 수 없으면(파일로 직접 열기) 카드 줄과 소개만 평범하게 보인다
 (() => {
   const reel = document.getElementById('top'), $ = s => reel.querySelector(s), $$ = s => [...reel.querySelectorAll(s)];
@@ -169,7 +169,7 @@ void main(){
       const at = step ? pos / step : 0;
       cw = Math.min(W * .165, H * .26); ch = cw * TALL; step = cw + GAP; travel = (last - START) * step * RATE; zoom = H * 1.3;
       if (wasLive && pos < travel) pos = at * step;
-      reel.style.height = travel + zoom + H * 2.3 + 'px';                    // 옆으로 흐르기 + 커지기 + 잠깐 멈춤 + 본문이 덮는 동안
+      reel.style.height = travel + zoom + H * 2.05 + 'px';                    // 옆으로 흐르기 + 커지기 + 잠깐 멈춤 + 본문이 덮는 동안
       items.forEach(el => { el.style.width = cw + 'px'; el.style.height = ch + 'px'; });
       dash.style.width = cw * .16 + 'px'; dash.style.marginLeft = -cw * .08 + 'px';
       const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -397,7 +397,7 @@ void main(){
   let visited = false; try { visited = sessionStorage.getItem('intro') === '1'; } catch {}
   if (location.hash && location.hash !== '#top') phase = 'rest';
   else { reel.classList.add('is-wait', 'is-loading'); if (visited) loadAt = .8; }
-  // 언어와 색 바꾸기
+  // 언어 바꾸기
   const ko = new Map($$(':scope [data-en]:not(li)').map(el => [el, el.innerHTML]));
   function dress() {
     const en = reel.dataset.lang === 'en';
