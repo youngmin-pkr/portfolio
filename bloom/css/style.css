@@ -71,7 +71,7 @@ main::before { content: ""; position: sticky; top: 0; z-index: -1; display: bloc
 .reel__canvas, .reel__title, .reel__dash, .reel__pill, .reel__ruler, .reel__who, .reel__cover, .reel__bar { display: none; }
 
 /* 소개 */
-/* 옆으로 쓸면 꽃이 손가락을 따라오고, 위아래로 쓸면 스크롤 */
+/* 옆으로 쓸면 떨어진 조각이 손가락을 따라오고, 위아래로 쓸면 스크롤 */
 .me { touch-action: pan-y pinch-zoom; position: relative; overflow: hidden; display: grid; align-content: center; gap: 32px; min-height: 100svh; padding: 96px 9vw; background: var(--m1); }
 .me :is(.me__art, .me__flower) { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .me > :is(p, div) { position: relative; }
