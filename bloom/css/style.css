@@ -83,13 +83,12 @@ main { position: relative; z-index: 1; }
 /* js가 켜지면: 소개가 화면을 채운 채 멈춰 있다. 큰 글자가 사라지고 띠가 고리로 풀려 옆으로 내려가면,
    본문의 소개(#about)가 같은 화면 위로 이어진다. 겹치는 길이(margin-bottom)는 reel.js가 정한다 */
 .is-full :is(.me__art, .reel__canvas, .reel__title, .reel__dash, .reel__ruler, .reel__cards) { opacity: 0; pointer-events: none; }
-.me__lines, .me__foot { opacity: var(--say, 1); }
 .reel__nav, .site-header { transition: opacity .4s; }
 .is-past .reel__nav { opacity: 0; pointer-events: none; }
 .site-header.is-wait { opacity: 0; pointer-events: none; }
 .is-on .me { display: block; height: 100svh; min-height: 0; padding: 0; background: none; }
 .is-on .me__art { transform-origin: 0 0; will-change: transform; }
-.is-drawn > .me__lines { opacity: 0; }   /* 글자를 띠와 같은 캔버스에 그리는 동안 */
+.is-drawn > .me__lines { visibility: hidden; }   /* 글자를 띠와 같은 캔버스에 그리는 동안 */
 
 .is-on .me > .me__lines { position: static; font-size: 200px; }
 .is-on .me__lines b { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
@@ -179,10 +178,10 @@ main { position: relative; z-index: 1; }
 
 /* 소개: 왼쪽에 글, 오른쪽은 인트로에서 내려온 고리의 자리 (js/reel.js의 rest) */
 #about { gap: 0; padding-bottom: 0; }
-.intro { min-height: calc(100svh - 140px); padding-bottom: 72px; display: flex; flex-direction: column; justify-content: center; }
-.intro__name { margin: 16px 0 0; font-size: clamp(72px, 11vw, 168px); line-height: 1.05; font-weight: 500; letter-spacing: -.06em; }
-.intro__role { margin: 8px 0 0; font-size: clamp(28px, 3.4vw, 48px); line-height: 1.2; letter-spacing: -.03em; }
-.intro__lead { margin: 40px 0 0; font-size: 18px; color: var(--ink-2); }
+.intro { padding-block: clamp(24px, 9svh, 96px) 56px; display: flex; flex-direction: column; }
+.intro__name { margin: 16px 0 0; font-size: clamp(36px, 3.6vw, 52px); line-height: 1.2; font-weight: 600; letter-spacing: -.045em; }
+.intro__role { margin: 4px 0 0; font-size: clamp(20px, 1.8vw, 26px); line-height: 1.4; letter-spacing: -.03em; }
+.intro__lead { margin: 20px 0 0; font-size: 17px; color: var(--ink-2); }
 .facts { display: grid; grid-template-columns: 136px minmax(0, 1fr); column-gap: 24px; width: min(56%, 660px); padding-bottom: 104px; }
 .facts > * { margin: 0; padding: 32px 0 40px; border-top: 1px solid var(--ink); }
 .facts__title { font-size: 16px; line-height: 1.6; font-weight: 600; }
@@ -446,8 +445,8 @@ main { overflow-x: clip; }
 
 /* 소개, 좁은 화면: 고리는 이름 위에 머물다가 이름과 함께 올라간다 */
 @media (max-width: 900px) {
-  .intro { min-height: calc(100svh - 124px); justify-content: flex-end; padding-bottom: 40px; }
-  .intro__lead { margin-top: 24px; font-size: 16px; }
+  .intro { min-height: calc(100svh - 124px); justify-content: flex-end; padding-block: 0 40px; }
+  .intro__lead { margin-top: 16px; font-size: 16px; }
   .facts { grid-template-columns: minmax(0, 1fr); width: 100%; padding-bottom: 88px; }
   .facts > * { padding: 0 0 48px; border: 0; }
   .facts__title { padding: 16px 0; border-top: 1px solid var(--ink); }
