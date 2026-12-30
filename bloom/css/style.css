@@ -203,6 +203,7 @@ main { position: relative; z-index: 1; background: var(--bg); }
 .works { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 32px 24px; }
 .work h3 { margin: 4px 0; font-size: 18px; }
 .work p { margin: 0; color: var(--ink-2); }
+.work__site { margin-top: 16px; }
 .work > :is(.ph, img) { width: 100%; height: auto; margin-bottom: 12px; border-radius: 16px; }
 
 /* 웹 배너: 비율이 달라도 자르지 않는다 */
