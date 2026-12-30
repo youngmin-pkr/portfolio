@@ -1,7 +1,8 @@
 // 인트로: 작업 카드가 휘며 날아와 아치로 늘어서고, 스크롤하면 옆으로 흐르다가 마지막 소개 카드가 커져 화면을 채운다
 // - PC: 붙어 있는 화면(.reel__stage) 하나. 카드는 WebGL로 그리고, 같은 자리에 투명한 링크를 겹쳐 클릭과 키보드를 받는다
 // - 모바일(900px 이하): 어두운 첫 화면 위로 세로 목록이 물결치듯 올라오고, 끝에서 소개가 커진다
-// - 카드 추가·순서는 index.html의 .reel__cards. data-ko / data-en = 제목|종류. 썸네일은 images/intro (세로 1000×1900, 모바일용 가로 -wide 1400×700)
+// - 카드를 누르면 js/cover.js가 같은 장면을 화면 전체로 키우며 케이스 스터디로 잇는다 (data-cover = 장면 이름)
+// - 카드 추가·순서는 index.html의 .reel__cards. data-ko / data-en = 제목|종류. 썸네일은 cover.js 장면을 캡처한 images/intro (세로 1000×1900, 모바일용 가로 -wide 1400×700)
 // - 언어는 #top의 data-lang(ko | en), 색은 data-tone(css). 바꾼 뒤 reelchange 이벤트를 보내면 다시 그린다
 // - 움직임 줄이기, WebGL이 없거나 이미지를 읽을 수 없으면(파일로 직접 열기) 카드 줄과 소개만 평범하게 보인다
 (() => {
@@ -23,27 +24,34 @@
   const VERT = `
 precision highp float;
 attribute vec2 a;
-uniform vec2 uRes, uSize, uPos; uniform float uPow, uIntro, uClick;
-varying vec2 vUv;
+uniform vec2 uRes, uSize, uPos; uniform float uPow, uIntro;
+varying vec2 vUv; varying float vSide;
 const float PI = 3.14159265;
 void main(){
   vUv = vec2(a.x + .5, .5 - a.y);
   vec3 p = vec3(a * uSize + uPos, 0.);
-  float c = cos(p.x / uRes.x * PI), side = 1. - smoothstep(-.15, .75, c), k = sin(uClick * PI);
-  p.z += c * uIntro * 350. - side * (${BEND}. * (1. - uClick) + abs(uPow) * ${PULL});   // 처음엔 원통처럼 다가오고, 빨리 넘길수록 양끝이 뒤로 꺾인다
+  float c = cos(p.x / uRes.x * PI), side = 1. - smoothstep(-.15, .75, c);
+  vSide = side;
+  p.z += c * uIntro * 350. - side * (${BEND}. + abs(uPow) * ${PULL});   // 처음엔 원통처럼 다가오고, 빨리 넘길수록 양끝이 뒤로 꺾인다
   p.y -= side * abs(uPow) * 1.6;
   p.x += sin(p.y * 63.) * sin(uIntro * PI) * 30.;                          // 자리 잡는 동안 가장자리가 잘게 흔들린다
-  p.z += (cos(p.x / uRes.x * 3.77) + cos(p.y / uRes.y * 3.77)) * k * 150.; // 누르면 부풀며 커진다
-  p.x += sin(p.y * 22.) * k * 24.;
   gl_Position = vec4(p.xy / uRes * 2. * 600., 0., 600. - p.z);
 }`;
   const FRAG = `
 precision highp float;
-uniform sampler2D uTex; uniform vec2 uSize; uniform float uRatio, uFocus;
-varying vec2 vUv;
+uniform sampler2D uTex; uniform vec2 uSize; uniform float uRatio, uFocus, uShade, uPad, uFade;
+varying vec2 vUv; varying float vSide;
 void main(){
+  if (uShade > 0.) {                                 // 그림자: 카드 밖으로 부드럽게 옅어진다
+    vec2 q = abs(vUv - .5) * uSize - uSize * .5 + uPad;
+    float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.);
+    float a = uShade * pow(1. - smoothstep(-uPad * .7, uPad, d), 1.6);
+    gl_FragColor = vec4(vec3(.09, .04, .05) * a, a); return;
+  }
   float r = uSize.x / uSize.y; vec2 fit = vec2(min(r / uRatio, 1.), min(uRatio / r, 1.));
   gl_FragColor = texture2D(uTex, vec2(vUv.x * fit.x + (1. - fit.x) * uFocus, vUv.y * fit.y + (1. - fit.y) * .5));
+  gl_FragColor.rgb *= 1. - vSide * .3;                // 꺾여 돌아간 면은 어두워진다
+  gl_FragColor *= uFade;
 }`;
   // 다 그린 화면을 옮기며 양끝을 당긴다. 화면 밖으로 밀린 만큼 끝 줄이 길게 늘어나 빨려 들어가는 것처럼 보인다
   const POST = `
@@ -73,7 +81,8 @@ void main(){
     gl.bindVertexArray(quad.vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(main.vao); gl.useProgram(prog);
-    u = Object.fromEntries(['uRes', 'uSize', 'uPos', 'uPow', 'uIntro', 'uClick', 'uRatio', 'uFocus'].map(n => [n, gl.getUniformLocation(prog, n)]));
+    u = Object.fromEntries(['uRes', 'uSize', 'uPos', 'uPow', 'uIntro', 'uRatio', 'uFocus', 'uShade', 'uPad', 'uFade'].map(n => [n, gl.getUniformLocation(prog, n)]));
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const v = [], ix = [];
     for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) v.push(i / NX - .5, j / NY - .5);
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * (NX + 1) + i; ix.push(k, k + 1, k + NX + 1, k + 1, k + NX + 2, k + NX + 1); }
@@ -233,10 +242,10 @@ void main(){
     if (phase === 'rest' || shown >= 0) setTitle(pick);
     if (phase !== 'load') setTicks(along / (last * step));
 
-    // 누른 카드는 화면 전체로 커지고 나머지는 사라진다
-    const cp = click ? clamp((now - click.t) / 750) : 0, ce = out(cp);
+    // 누른 카드는 제자리에 두고(위에서 js/cover.js의 장면이 커진다) 나머지는 옅어진다
+    const cp = click ? clamp((now - click.t) / 400) : 0;
     gl.bindFramebuffer(gl.FRAMEBUFFER, ms); gl.useProgram(main.prog); gl.bindVertexArray(main.vao);
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND);
     gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uPow, pow); gl.uniform1f(u.uIntro, intro);
     let moving = false;
     cards.forEach((c, i) => {
@@ -250,16 +259,26 @@ void main(){
         c.el.style.visibility = off && !c.el.contains(document.activeElement) ? 'hidden' : '';
         if (!off) c.el.style.transform = `translate(${(x * f - cw / 2).toFixed(1)}px, ${(-y * f - ch / 2).toFixed(1)}px) scale(${f.toFixed(3)})`;
       }
-      if (!c.tex || Math.abs(x) > W * 1.3 || grow === 0 || (i === last && p > 0)) return;
-      const mine = click && click.i === i, s = click && !mine ? grow * (1 - clamp(cp * 5)) : grow;
-      if (s <= 0) return;
-      gl.bindTexture(gl.TEXTURE_2D, c.tex);
-      gl.uniform2f(u.uSize, mine ? mix(cw, W, ce) : cw * s, mine ? mix(ch, H, ce) : ch * s);
-      gl.uniform2f(u.uPos, mine ? x * (1 - ce) : x, mine ? y * (1 - ce) : y);
-      gl.uniform1f(u.uClick, mine ? ce : 0); gl.uniform1f(u.uRatio, c.ratio);
-      gl.uniform1f(u.uFocus, clamp(c.focus + clamp(x / W, -.6, .6) * .16));  // 이미지가 카드 안에서 조금 늦게 따라온다
-      gl.drawElements(gl.TRIANGLES, NX * NY * 6, gl.UNSIGNED_SHORT, 0);
+      c.show = c.tex && Math.abs(x) <= W * 1.3 && grow > 0;
     });
+    const size = (w, h, x, y) => { gl.uniform2f(u.uSize, w, h); gl.uniform2f(u.uPos, x, y); gl.drawElements(gl.TRIANGLES, NX * NY * 6, gl.UNSIGNED_SHORT, 0); };
+    // 그림자를 모두 먼저 깐다: 넓고 옅은 것 + 바닥에 가까운 것. 떠오른 카드는 더 멀리 떨어진다
+    cards.forEach((c, i) => {
+      if (!c.show) return;
+      const k = grow * (i === last ? 1 - clamp(p * 6) : 1) * (click ? 1 - cp : 1), up = c.lift / 20, w = cw * grow, h = ch * grow; if (k <= 0) return;
+      for (const [pad, drop, dark] of [[cw * .3, ch * (.075 + up * .035), .34 + up * .08], [cw * .07, ch * .014, .3]]) {
+        gl.uniform1f(u.uShade, dark * k); gl.uniform1f(u.uPad, pad); size(w + pad * 2, h + pad * 2, c.x + drop * .25, c.y - drop);
+      }
+    });
+    gl.uniform1f(u.uShade, 0);
+    cards.forEach((c, i) => {
+      if (!c.show || (i === last && p > 0)) return;
+      gl.bindTexture(gl.TEXTURE_2D, c.tex);
+      gl.uniform1f(u.uFade, click && click.i !== i ? 1 - cp : 1); gl.uniform1f(u.uRatio, c.ratio);
+      gl.uniform1f(u.uFocus, clamp(c.focus + clamp(c.x / W, -.6, .6) * .16));  // 이미지가 카드 안에서 조금 늦게 따라온다
+      size(cw * grow, ch * grow, c.x, c.y);
+    });
+    gl.disable(gl.BLEND);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, flatFbo);
     gl.blitFramebuffer(0, 0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(quad.prog); gl.bindVertexArray(quad.vao); gl.bindTexture(gl.TEXTURE_2D, screenTex);
@@ -269,12 +288,7 @@ void main(){
     reel.classList.toggle('is-zoom', p > 0);
     if (p === 0) nav.classList.remove('is-on-me');
     if (p > 0) { const c = cards[last]; growMe(p, W / 2 + c.x - cw / 2, H / 2 - c.y - ch / 2, cw, ch); }
-    if (cp === 1 && !click.done) {
-      click.done = true; canvas.style.opacity = 0;
-      const href = click.href; returnTo = scrollY;
-      setTimeout(() => { location.hash = href; click = null; canvas.style.opacity = ''; }, 250);
-    }
-    return phase !== 'rest' || pos !== to || pow !== 0 || moving || (click && !click.done);
+    return phase !== 'rest' || pos !== to || pow !== 0 || moving || (click && cp < 1);
   }
 
   /* ---------- 모바일 한 장면 ---------- */
@@ -311,11 +325,12 @@ void main(){
       if (live && el.querySelector(':focus-visible')) jump(reel.offsetTop + Math.max(0, i - START) * step * RATE);
     });
     el.addEventListener('click', e => {
-      if (!live) return;
-      const href = el.firstElementChild.getAttribute('href');
-      if (dragged || click) { e.preventDefault(); return; }
-      if (!href.startsWith('#case-') || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      e.preventDefault(); hover = -1; click = { i, href, t: performance.now() }; play();
+      if (flat || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      if (dragged || click || (live && phase !== 'rest')) return;
+      const b = el.getBoundingClientRect(), href = el.firstElementChild.getAttribute('href');
+      hover = -1; click = { i, t: performance.now() }; returnTo = scrollY; play();
+      Cover.go(el.dataset.cover, { x: b.left, y: b.top, w: b.width, h: b.height }, href).finally(() => { click = null; play(); });
     });
   });
   stage.addEventListener('pointerdown', e => { dragged = false; if (live && e.pointerType === 'mouse' && e.button === 0 && !e.target.closest('.reel__nav')) drag = { x: e.clientX, y: scrollY }; });

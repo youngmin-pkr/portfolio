@@ -10,8 +10,9 @@
     cases.forEach(c => { c.hidden = c !== active; });
     const heading = active && active.querySelector('h1');
     document.title = active ? `${heading.textContent} · 박영민` : title;
+    if (!active) Cover.refresh();
     if (active) {
-      scrollTo({ top: 0, behavior: 'instant' });
+      scrollTo({ top: 0, behavior: 'instant' }); Cover.refresh();
       if (!first) heading.focus({ preventScroll: true });
     } else if (wasCase && location.hash) {
       const target = document.querySelector(location.hash);
