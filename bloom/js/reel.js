@@ -16,7 +16,7 @@
   const START = 2, GAP = 12, TICKS = 57, TALL = 1.9, RATE = 2;   // 처음에 가운데 오는 카드(0부터), 카드 사이, 눈금 수, 카드 비율, 카드 1px에 필요한 스크롤
   const BEND = 45, PULL = 4.2, MAX = 80;            // 양끝이 뒤로 꺾이는 정도: 가만히 있을 때, 넘기는 속도에 따라, 속도 한도
   const cards = items.map((el, i) => ({ el, names: el.dataset, focus: .5, img: imgs[i], lift: 0, ratio: 1 }));
-  cards.push({ names: { ko: '이 화면을 만든 사람|소개', en: 'About me|Park Youngmin' }, focus: .5, lift: 0, ratio: 1 / TALL });   // 마지막은 소개
+  cards.push({ names: { ko: '박영민, UI/UX 디자이너|소개', en: 'Park Youngmin|About me' }, focus: .5, lift: 0, ratio: 1 / TALL });   // 마지막은 소개
   const last = cards.length - 1;
   const ticks = Array.from({ length: TICKS }, () => ruler.appendChild(document.createElement('i')));
 
@@ -109,13 +109,16 @@ void main(){
     gl.generateMipmap(gl.TEXTURE_2D);
     edges(gl.LINEAR_MIPMAP_LINEAR);
   }
-  /* ---------- 소개 카드의 그림: 바탕 그라데이션과 빛으로 핀 꽃 ---------- */
+  /* ---------- 소개 카드의 그림: 바탕 그라데이션과 점으로 핀 꽃 (js/flower.js) ---------- */
+  flower.width = flower.height = 900 * Math.min(devicePixelRatio || 1, 2);
+  const bloom = window.Flower && Flower(flower), petal = { x: 0, y: 0, f: 0, open: 0 };   // petal: 지금 화면에서 꽃의 가운데, 배율, 핀 정도
   const glow = (x, color, r, a) => { const g = x.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, color + Math.round(a * 255).toString(16).padStart(2, '0')); g.addColorStop(1, color + '00'); return g; };
   function paintMe() {
     const css = getComputedStyle(me), [m0, m1, m2, m3] = [0, 1, 2, 3].map(n => css.getPropertyValue('--m' + n).trim());
     let x = art.getContext('2d'), g = x.createLinearGradient(256, 0, 0, 256);
     g.addColorStop(0, m0); g.addColorStop(.8, m1); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
-    x = flower.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 900, 900); x.translate(450, 450);
+    if (bloom) { bloom.color(m2, m3); bloom.draw(petal.open); return; }
+    const n = flower.width = flower.height = 900; x = flower.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, n, n); x.translate(450, 450);
     x.fillStyle = glow(x, m2, 440, .4); x.fillRect(-450, -450, 900, 900);
     for (let ring = 0; ring < 3; ring++) for (let i = 0; i < 8; i++) {
       const len = [330, 235, 140][ring], wide = [120, 98, 70][ring];
@@ -129,12 +132,13 @@ void main(){
   // 카드 안에서의 자리. 카드 그림(WebGL)과 커지는 화면(DOM)이 같은 값을 쓴다. 가로 카드는 꽃이 오른쪽에 온다
   function spot(w, h) {
     const tall = h > w, s = w * (tall ? .78 : .5) / meName.offsetWidth;
-    return { s, x: w * (tall ? .11 : .06), y: h - w * (tall ? .12 : .05) - meName.offsetHeight * s, f: tall ? w * 1.16 : h * 1.15, fx: w * (tall ? .5 : .78), fy: h * (tall ? .36 : .46) };
+    return { s, x: w * (tall ? .11 : .06), y: h - w * (tall ? .12 : .05) - meName.offsetHeight * s, f: tall ? w * (bloom ? 1.4 : 1.16) : h * 1.15, fx: w * (tall ? .5 : .78), fy: h * (tall ? .36 : .46) };
   }
   // 소개 카드: 커지기 시작할 때 .me와 똑같이 겹치도록 같은 비율로 그린다
   function drawMe() {
     const w = 500, h = w * TALL, t = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = t.getContext('2d'), css = getComputedStyle(meName), at = spot(w, h);
-    x.drawImage(art, 0, 0, w, h); x.drawImage(flower, at.fx - at.f / 2, at.fy - at.f / 2, at.f, at.f);
+    if (bloom) bloom.draw(0);                       // 그린 바로 그 순간에만 읽을 수 있다
+    x.imageSmoothingQuality = 'high'; x.drawImage(art, 0, 0, w, h); x.drawImage(flower, at.fx - at.f / 2, at.fy - at.f / 2, at.f, at.f);
     const size = parseFloat(css.fontSize) * at.s, line = parseFloat(css.lineHeight) * at.s;
     x.fillStyle = css.color; x.font = `${css.fontStyle} ${css.fontWeight} ${size}px ${css.fontFamily}`; x.letterSpacing = (parseFloat(css.letterSpacing) || 0) * at.s + 'px';
     const m = x.measureText('가'), base = (line - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent;
@@ -177,11 +181,12 @@ void main(){
   function growMe(p, x, y, w, h) {
     const k = smooth(clamp(p / .75)), side = v => (v * (1 - k)).toFixed(1) + 'px', q = smooth(clamp((p - .04) / .76)), at = spot(w, h);
     const put = (el, X, Y, sx, sy, more = '') => { el.style.transform = `translate(${X.toFixed(2)}px, ${Y.toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})${more}`; };
-    const flip = narrow.matches, left = flip ? 24 : W * .09, top = H * (flip ? .55 : .3), big = flip ? W * 1.25 : Math.min(H * 1.12, W * .75);
+    const flip = narrow.matches, left = flip ? 24 : W * .09, top = H * (flip ? .55 : .3), big = flip ? W * 1.25 : Math.min(H * 1.06, W * .68);
     me.style.clipPath = k === 1 ? 'none' : `inset(${side(y)} ${side(W - x - w)} ${side(H - y - h)} ${side(x)})`;
     put(art, x * (1 - k), y * (1 - k), mix(w, W, k) / W, mix(h, H, k) / H);
     const f = mix(at.f, big, q) / 900;
-    put(flower, mix(x + at.fx, W * (flip ? .62 : .78), q), mix(y + at.fy, H * (flip ? .3 : .5), q), f, f, ` rotate(${(q * 45).toFixed(2)}deg) translate(-450px, -450px)`);
+    Object.assign(petal, { x: mix(x + at.fx, W * (flip ? .6 : .745), q), y: mix(y + at.fy, H * (flip ? .3 : .5), q), f, open: smooth(clamp((q - .15) / .6)) });
+    put(flower, petal.x, petal.y, f, f, ' translate(-450px, -450px)');
     put(meName, mix(x + at.x, left, q), mix(y + at.y, top, q), mix(at.s, 1, q), mix(at.s, 1, q));
     nav.classList.toggle('is-on-me', y * (1 - k) < 30);   // 메뉴 글자가 소개 바탕 위에 오면 색을 바꾼다
     const t = smooth(clamp((p - .72) / .28));
@@ -310,8 +315,16 @@ void main(){
     raf = 0;
     if (!seen || flat || document.hidden || !reel.offsetWidth) return;
     const dt = Math.min(now - prev, 50) / 1000; prev = now;
-    if (!live) return drawNarrow();
-    if (gl && drawLive(now, dt)) raf = requestAnimationFrame(frame);
+    let more = false;
+    if (!live) drawNarrow(); else if (gl) more = drawLive(now, dt);
+    if (swayFlower(now, dt) || more) raf = requestAnimationFrame(frame);
+  }
+  // 소개가 보이는 동안에는 꽃이 천천히 흔들리고 커서에 흩어진다. 본문이 다 덮으면 쉰다
+  function swayFlower(now, dt) {
+    const on = live ? pos > travel : meBox.getBoundingClientRect().top < H;
+    if (!bloom || !on || reel.getBoundingClientRect().bottom < H) return false;
+    bloom.draw(petal.open, now, dt);
+    return true;
   }
   const play = () => { if (!raf) { prev = performance.now() - 16; raf = requestAnimationFrame(frame); } };
 
@@ -340,6 +353,13 @@ void main(){
     if (dragged) jump(drag.y + d * RATE);
   });
   for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => { drag = null; });
+  const stir = e => {
+    if (!bloom || flat || petal.open < .5) return;
+    const r = me.getBoundingClientRect(); bloom.stir((e.clientX - r.left - petal.x) / petal.f + 450, (e.clientY - r.top - petal.y) / petal.f + 450);
+  };
+  for (const t of ['pointermove', 'pointerdown']) stage.addEventListener(t, stir, { passive: true });
+  for (const t of ['pointerleave', 'pointercancel']) stage.addEventListener(t, () => bloom && bloom.leave());
+  stage.addEventListener('pointerup', e => { if (bloom && e.pointerType !== 'mouse') bloom.leave(); });
   addEventListener('scroll', play, { passive: true });
   document.addEventListener('visibilitychange', play);
   // 카드로 들어갔다가 뒤로 오면 보던 카드로 돌아온다

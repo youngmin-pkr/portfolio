@@ -103,14 +103,15 @@ main { position: relative; z-index: 1; background: var(--bg); }
 .is-wait .reel__sub i { transform: scaleX(0); }
 .is-wait .reel__sub span { opacity: 0; }
 .is-live .reel__dash { display: block; position: absolute; left: 50%; top: 50%; height: 1px; background: currentColor; }
-.is-live .reel__pill { position: absolute; left: 50%; bottom: 13%; width: 210px; height: 55px; margin-left: -105px; display: flex; justify-content: center; align-items: center; gap: 9px; border: 1px solid; border-radius: 50%; font-size: 14px; text-transform: uppercase; pointer-events: none; transition: transform .4s; }
+.is-live .reel__pill { position: absolute; left: 50%; bottom: 80px; transform: translateX(-50%); margin: 0; display: grid; justify-items: center; gap: 10px; font-size: 14px; line-height: 1.4; white-space: nowrap; pointer-events: none; transition: opacity .4s; }
+.reel__pill svg { width: 16px; height: 25px; }
 .reel__pill path { animation: wheel 1.5s ease infinite; }
 @keyframes wheel { 50% { transform: translateY(4px); } }
-.is-live:not(.is-hint) .reel__pill { transform: scaleY(0); }
+.is-live:not(.is-hint) .reel__pill { opacity: 0; }
 .is-live .reel__ruler { display: flex; justify-content: space-between; align-items: flex-end; position: absolute; left: 50%; bottom: 25px; width: 400px; height: 30px; margin-left: -200px; transition: bottom .7s, opacity .3s; pointer-events: none; }
 .reel__ruler i { width: 1px; height: 30px; background: currentColor; transform-origin: bottom; }
 .reel__count { position: absolute; left: -14px; top: -48px; font-size: 18px; line-height: 1; opacity: 0; }
-.is-live .reel__who { display: block; position: absolute; left: 50%; top: 50%; margin: 28px 0 0 -200px; font-size: 16px; line-height: 1.15; opacity: 0; transform: translateY(50px); transition: .4s; pointer-events: none; }
+.is-live .reel__who { display: block; position: absolute; left: 50%; top: 50%; width: 400px; margin: 28px 0 0 -200px; text-align: center; font-size: 16px; line-height: 1.3; opacity: 0; transform: translateY(50px); transition: .4s; pointer-events: none; }
 .is-loading .reel__ruler { bottom: 50%; transform: scaleY(1.4); transform-origin: bottom; }
 .is-loading .reel__count { opacity: 1; transform: scaleY(.714); }
 .is-loading .reel__who { opacity: 1; transform: none; }
