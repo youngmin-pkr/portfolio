@@ -55,7 +55,7 @@ main { position: relative; z-index: 1; background: var(--bg); }
 .reel p { margin: 0; }
 .reel__nav { position: sticky; top: 0; z-index: 6; height: 64px; margin-bottom: -64px; padding-inline: clamp(8px, 2vw, 30px); display: flex; justify-content: space-between; align-items: center; color: inherit; font-size: 18px; font-weight: 500; }
 .reel:not(.is-on) .reel__nav { position: absolute; left: 0; right: 0; }
-.reel__nav.is-on-me { color: var(--m-ink); }
+.reel__nav.is-on-me { color: #101011; }
 .reel__nav nav { display: flex; gap: 4px; }
 .reel__nav a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; padding-inline: 10px; text-decoration: none; }
 .reel__nav nav a:hover { text-decoration: underline; text-underline-offset: 6px; }
@@ -71,31 +71,22 @@ main { position: relative; z-index: 1; background: var(--bg); }
 
 /* 소개 */
 .me { position: relative; overflow: hidden; display: grid; align-content: center; gap: 32px; min-height: 100svh; padding: 96px 9vw; background: var(--m1); color: var(--m-ink); }
-.me__art { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.me__flower { position: absolute; right: -6%; top: 50%; width: min(115svh, 90vw); aspect-ratio: 1; margin-top: calc(min(115svh, 90vw) / -2); }
+.me :is(.me__art, .me__flower) { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .me > :is(p, div) { position: relative; }
-.me__name { font: 300 min(7.4vw, 13svh)/1.28 var(--font-title); letter-spacing: -.045em; white-space: nowrap; }
-.me__text { font-size: clamp(17px, 1.6vw, 24px); line-height: 1.7; }
-.me__role { font-weight: 500; }
-/* 큰 글자 + 물방울 (data-me="type"). 글자 자리는 reel.js의 setWords, 아래는 움직임 줄이기일 때의 자리 */
-[data-me=type] .me { --m0: #ECE9FB; --m1: #FDF6F5; --m2: #F2A9B4; --m3: #C9C6F6; --m-ink: #101011; }
-[data-me=type] .is-on-me { color: #101011; }
-[data-me=type] :is(.me__name, .me__text), :not([data-me=type]) > * > * > .me > :is(.me__lines, .me__foot) { display: none; }
+/* 큰 글자 + 꽃구슬. 글자 자리는 reel.js의 setWords, 아래는 움직임 줄이기일 때의 자리 */
+.me { --m0: #ECE9FB; --m1: #FDF6F5; --m-ink: #101011; }
 .me > .me__lines { position: absolute; inset: 72px 10vw 64px; display: flex; flex-direction: column; justify-content: space-evenly; font: 400 min(9.6vw, 19svh)/1.2 var(--font-sans); letter-spacing: -.045em; white-space: nowrap; }
 .me__lines b { font-weight: inherit; }
 .me__lines span:nth-child(2) { align-self: flex-end; }
 .me__lines span:nth-child(3) { margin-left: 8.5%; }
-[data-me=type]:not(.is-on) .me__flower { right: auto; left: 50%; width: min(127svh, 85vw); margin: 0; transform: translate(-50%, -50%); }
 .me > .me__foot { position: absolute; left: 10vw; right: 10vw; bottom: 28px; display: flex; justify-content: space-between; gap: 16px; font-size: 18px; font-weight: 600; }
 .me__foot span + span { flex: none; font-weight: 500; }
-.reel .me__role { margin-bottom: 8px; }
 
 /* js가 켜지면: 소개가 화면을 채운 채 멈춰 있고, 본문이 그 위로 덮고 올라온다 */
 .reel.is-on { margin-bottom: -100svh; }
 .is-on .me { display: block; height: 100svh; min-height: 0; padding: 0; background: none; }
-.is-on .me :is(.me__art, .me__flower, .me__name) { position: absolute; left: 0; top: 0; right: auto; margin: 0; transform-origin: 0 0; will-change: transform; }
-.is-on .me__flower { width: 900px; }
-.is-on .me__text { position: absolute; left: 0; top: 0; }
+.is-on .me__art { transform-origin: 0 0; will-change: transform; }
+.is-drawn .me__lines { opacity: 0; }   /* 글자를 구슬과 같은 캔버스에 그리는 동안 */
 
 .is-on .me > .me__lines { position: static; font-size: 200px; }
 .is-on .me__lines b { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
@@ -109,7 +100,7 @@ main { position: relative; z-index: 1; background: var(--bg); }
 .is-live .reel__cards img { opacity: 0; }
 .is-live .reel__title { display: block; position: absolute; left: 50%; top: max(52px, 8.5svh); min-width: 15vw; transform: translateX(-50%); text-align: center; white-space: nowrap; perspective: 400px; transition: opacity .3s; }
 .reel__name { min-height: 1.35em; font: 300 max(2.4vw, 26px)/1.35 var(--font-title); letter-spacing: -.04em; }
-[data-lang=en] :is(.reel__name, .me__name, .reel__cover p) { font-family: var(--font-title-en); font-style: italic; font-weight: 400; letter-spacing: 0; }
+[data-lang=en] :is(.reel__name, .reel__cover p) { font-family: var(--font-title-en); font-style: italic; font-weight: 400; letter-spacing: 0; }
 .reel__name b { display: inline-block; font-weight: inherit; white-space: pre; }
 .reel__sub { display: flex; align-items: center; gap: 12px; font-size: 13px; }
 .reel__sub i { flex: 1; height: 1px; background: currentColor; transition: transform .3s; }
@@ -154,9 +145,7 @@ main { position: relative; z-index: 1; background: var(--bg); }
   .is-on .me { position: sticky; top: 0; }
   .is-on .reel__ruler { position: fixed; z-index: 2; left: 15px; right: 15px; bottom: 20px; height: 30px; display: flex; justify-content: space-between; align-items: flex-end; color: #fff; mix-blend-mode: difference; pointer-events: none; transition: opacity .3s; }
   .is-on .reel__ruler.is-off { opacity: 0; }
-  .me__name { font-size: min(13.5vw, 11svh); }
   .me > .me__lines { inset: 80px 5.5vw 88px; font-size: min(18.4vw, 10.6svh); line-height: 1.14; justify-content: center; gap: .24em; }
-  [data-me=type]:not(.is-on) .me__flower { width: min(91svh, 148vw); }
   .reel:not(.is-on) .me__lines b { display: block; }
   .me__lines span:nth-child(3) { margin-left: 0; }
   .me > .me__foot { left: 20px; right: 20px; bottom: 32px; font-size: 16px; }

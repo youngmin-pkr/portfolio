@@ -3,15 +3,14 @@
 // - 모바일(900px 이하): 어두운 첫 화면 위로 세로 목록이 물결치듯 올라오고, 끝에서 소개가 커진다
 // - 카드를 누르면 js/cover.js가 같은 장면을 화면 전체로 키우며 케이스 스터디로 잇는다 (data-cover = 장면 이름)
 // - 카드 추가·순서는 index.html의 .reel__cards. data-ko / data-en = 제목|종류. 썸네일은 cover.js 장면을 캡처한 images/intro (세로 1000×1900, 모바일용 가로 -wide 1400×700)
-// - 소개는 #top의 data-me로 고른다: type(기본, 큰 글자 + 물방울 js/bubble.js) | flower(인사말 + 점 꽃 js/flower.js)
+// - 소개는 큰 글자 + 꽃구슬(js/bloom.js). 다 커지면 글자도 구슬과 한 캔버스에 그려, 커서가 겹친 곳을 지나면 같이 휘고 흩어진다
 // - 언어는 #top의 data-lang(ko | en), 색은 data-tone(css). 바꾼 뒤 reelchange 이벤트를 보내면 다시 그린다
 // - 움직임 줄이기, WebGL이 없거나 이미지를 읽을 수 없으면(파일로 직접 열기) 카드 줄과 소개만 평범하게 보인다
 (() => {
   const reel = document.getElementById('top'), $ = s => reel.querySelector(s), $$ = s => [...reel.querySelectorAll(s)];
   const stage = $('.reel__stage'), canvas = $('.reel__canvas'), list = $('.reel__cards'), items = [...list.children], imgs = $$('.reel__cards img');
   const nav = $('.reel__nav'), nameEl = $('.reel__name'), [numEl, kindEl] = $$('.reel__sub span'), [barTitle, barNum] = $$('.reel__bar span');
-  const dash = $('.reel__dash'), ruler = $('.reel__ruler'), countEl = $('.reel__count'), meBox = $('.reel__me'), me = $('.me'), meText = $('.me__text'), meName = $('.me__name'), art = $('.me__art'), words = $$('.me__lines b'), meFoot = $('.me__foot');
-  const typo = () => reel.dataset.me === 'type';
+  const dash = $('.reel__dash'), ruler = $('.reel__ruler'), countEl = $('.reel__count'), meBox = $('.reel__me'), me = $('.me'), art = $('.me__art'), words = $$('.me__lines b'), meFoot = $('.me__foot');
   const still = matchMedia('(prefers-reduced-motion: reduce)'), narrow = matchMedia('(max-width: 900px)');
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
   const smooth = v => v * v * (3 - 2 * v), out = v => 1 - (1 - v) ** 2, into = v => v * v * v;
@@ -111,44 +110,15 @@ void main(){
     gl.generateMipmap(gl.TEXTURE_2D);
     edges(gl.LINEAR_MIPMAP_LINEAR);
   }
-  /* ---------- 소개 카드의 그림: 바탕 그라데이션과 점으로 핀 꽃 (js/flower.js) ---------- */
-  // 그림은 점 꽃 또는 물방울. 쓰는 것만 만들고, 바꾸면 캔버스를 바꿔 끼운다
-  const arts = {};
-  let flower = $('.me__flower'), bloom = null;
-  function pickArt() {
-    const kind = typo() ? 'Bubble' : 'Flower';
-    if (!arts[kind]) {
-      const el = Object.keys(arts).length ? flower.cloneNode() : flower; el.removeAttribute('style');
-      el.width = el.height = Math.round(900 * Math.min(devicePixelRatio || 1, typo() ? 1.5 : 2)); arts[kind] = { el, bloom: window[kind] ? window[kind](el) : null };
-    }
-    if (arts[kind].el !== flower) { flower.replaceWith(arts[kind].el); flower = arts[kind].el; }
-    bloom = arts[kind].bloom;
-  }
-  const petal = { x: 0, y: 0, f: 0, open: 0 };   // petal: 지금 화면에서 꽃의 가운데, 배율, 핀 정도
-  const glow = (x, color, r, a) => { const g = x.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, color + Math.round(a * 255).toString(16).padStart(2, '0')); g.addColorStop(1, color + '00'); return g; };
+  /* ---------- 소개 카드의 그림: 바탕 그라데이션과 꽃구슬 (js/bloom.js) ---------- */
+  const flower = $('.me__flower'), bloom = Bloom(flower), ball = { x: 0, y: 0, size: 1, open: 0 };   // ball: 지금 화면에서 구슬의 가운데, 크기, 점으로 풀린 정도
+  let settled = false, inked = false;               // settled: 글자가 제자리에 다 왔다(그때부터 구슬과 한 화면에 그려 같이 흩어진다), inked: 그릴 글자가 준비됐다
   function paintMe() {
-    pickArt();
-    const css = getComputedStyle(me), [m0, m1, m2, m3] = [0, 1, 2, 3].map(n => css.getPropertyValue('--m' + n).trim());
-    let x = art.getContext('2d'), g = x.createLinearGradient(256, 0, 0, 256);
-    g.addColorStop(0, m0); g.addColorStop(.8, m1); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
-    if (bloom) { bloom.color(m2, m3); bloom.draw(petal.open); return; }
-    const n = flower.width = flower.height = 900; x = flower.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, n, n); x.translate(450, 450);
-    x.fillStyle = glow(x, m2, 440, .4); x.fillRect(-450, -450, 900, 900);
-    for (let ring = 0; ring < 3; ring++) for (let i = 0; i < 8; i++) {
-      const len = [330, 235, 140][ring], wide = [120, 98, 70][ring];
-      x.save(); x.rotate((i + ring * .5) * Math.PI / 4); x.translate(0, -len * .52); x.scale(wide / len * 1.05, 1);
-      const p = x.createRadialGradient(0, len * .45, 0, 0, 0, len * .62);
-      p.addColorStop(0, m3 + 'cc'); p.addColorStop(.55, m2 + '88'); p.addColorStop(1, m2 + '0a');
-      x.fillStyle = p; x.beginPath(); x.ellipse(0, 0, len * .56, len * .56, 0, 0, 7); x.fill(); x.restore();
-    }
-    x.fillStyle = glow(x, m3, 90, 1); x.fillRect(-90, -90, 180, 180);
+    const css = getComputedStyle(me), x = art.getContext('2d'), g = x.createLinearGradient(256, 0, 0, 256);
+    g.addColorStop(0, css.getPropertyValue('--m0').trim()); g.addColorStop(.8, css.getPropertyValue('--m1').trim()); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
   }
-  // 카드 안에서의 자리. 카드 그림(WebGL)과 커지는 화면(DOM)이 같은 값을 쓴다. 가로 카드는 꽃이 오른쪽에 온다
-  function spot(w, h) {
-    if (typo()) return { f: (h > w ? Math.min(w * .98, h * .6) : Math.min(h * .84, w * .56)) / .66, fx: w * .5, fy: h * .5 };
-    const tall = h > w, s = w * (tall ? .78 : .5) / meName.offsetWidth;
-    return { s, x: w * (tall ? .11 : .06), y: h - w * (tall ? .12 : .05) - meName.offsetHeight * s, f: tall ? w * (bloom ? 1.4 : 1.16) : h * 1.15, fx: w * (tall ? .5 : .78), fy: h * (tall ? .36 : .46) };
-  }
+  // 구슬의 가운데와 크기. 카드 그림(WebGL)과 커지는 화면(DOM)이 같은 값을 쓴다
+  const spot = (w, h) => ({ size: (h > w ? Math.min(w * .98, h * .6) : Math.min(h * .84, w * .56)) / Bloom.SIZE, x: w * .5, y: h * .5 });
   // 큰 글자의 자리: 세로 칸이면 다섯 줄, 가로 칸이면 세 줄. 낱말마다 [왼쪽, 위, 크기]
   function setWords(w, h) {
     const tall = h > w, size = tall ? Math.min(w * .184, h * .106) : Math.min(w * .096, h * .19), k = size / 200, wide = words.map(el => el.offsetWidth * k), row = size * 1.2, gap = size * .24;
@@ -156,24 +126,28 @@ void main(){
     const x = tall ? [m, m, w - m - Math.max(wide[2], wide[3]), w - m - Math.max(wide[2], wide[3]), m] : [m, m + wide[0] + gap, w - m - wide[3] - gap - wide[2], w - m - wide[3], m + w * .068];
     return words.map((_, i) => [x[i], y[i], k]);
   }
+  function writeWords(x, w, h) {
+    const css = getComputedStyle(words[0]); x.fillStyle = css.color;
+    setWords(w, h).forEach(([X, Y, k], i) => {
+      const size = 200 * k, line = size * 1.2; x.font = `${css.fontWeight} ${size}px ${css.fontFamily}`; x.letterSpacing = parseFloat(css.letterSpacing) * k + 'px';
+      const m = x.measureText('가'); x.fillText(words[i].textContent, X, Y + (line - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent);
+    });
+  }
+  const paper = (w, h, k = 1) => { const c = Object.assign(document.createElement('canvas'), { width: Math.round(w * k), height: Math.round(h * k) }), x = c.getContext('2d'); x.scale(c.width / w, c.height / h); return [c, x]; };
   // 소개 카드: 커지기 시작할 때 .me와 똑같이 겹치도록 같은 비율로 그린다
   function drawMe() {
-    const w = 500, h = w * TALL, t = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = t.getContext('2d'), css = getComputedStyle(typo() ? words[0] : meName), at = spot(w, h);
-    if (bloom) bloom.draw(0);                       // 그린 바로 그 순간에만 읽을 수 있다
-    x.imageSmoothingQuality = 'high'; x.drawImage(art, 0, 0, w, h); x.drawImage(flower, at.fx - at.f / 2, at.fy - at.f / 2, at.f, at.f);
-    if (typo()) {
-      x.fillStyle = css.color;
-      setWords(w, h).forEach(([X, Y, k], i) => {
-        const size = 200 * k, line = size * 1.2; x.font = `${css.fontWeight} ${size}px ${css.fontFamily}`; x.letterSpacing = parseFloat(css.letterSpacing) * k + 'px';
-        const m = x.measureText('가'); x.fillText(words[i].textContent, X, Y + (line - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent);
-      });
-      return upload(cards[last], t, w, h);
-    }
-    const size = parseFloat(css.fontSize) * at.s, line = parseFloat(css.lineHeight) * at.s;
-    x.fillStyle = css.color; x.font = `${css.fontStyle} ${css.fontWeight} ${size}px ${css.fontFamily}`; x.letterSpacing = (parseFloat(css.letterSpacing) || 0) * at.s + 'px';
-    const m = x.measureText('가'), base = (line - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent;
-    meName.innerHTML.split(/<br>/).forEach((row, i) => x.fillText(row.trim(), at.x, at.y + i * line + base));
-    upload(cards[last], t, w, h);
+    const w = 500, h = w * TALL, [t, x] = paper(w, h), at = spot(w, h), box = Math.min(W, H), r = at.size * 1.25, k = flower.width / W;
+    bloom.draw({ x: W / 2, y: H / 2, size: box / 1.25, open: 0 });          // 그린 바로 그 순간에만 읽을 수 있다
+    x.imageSmoothingQuality = 'high'; x.drawImage(art, 0, 0, w, h);
+    x.drawImage(flower, (W - box) / 2 * k, (H - box) / 2 * k, box * k, box * k, at.x - r / 2, at.y - r / 2, r, r);
+    writeWords(x, w, h); upload(cards[last], t, w, h);
+  }
+  // 캔버스를 화면에 맞춘다. 너무 큰 화면에서는 해상도를 조금 낮춘다
+  function fitBloom(w, h) { bloom.resize(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(4e6 / (w * h)))); inked = false; }
+  function drawBloom(now, dt) {
+    if (settled && !inked && bloom.words) { const [t, x] = paper(W, H, flower.width / W); writeWords(x, W, H); bloom.text(t, getComputedStyle(words[0]).color); inked = true; }
+    const both = settled && bloom.words; me.classList.toggle('is-drawn', both);
+    bloom.draw(ball, both ? 1 : 0, now, dt);
   }
 
   /* ---------- 상태 ---------- */
@@ -187,9 +161,9 @@ void main(){
     live = !flat && !narrow.matches;
     reel.classList.toggle('is-on', !flat); reel.classList.toggle('is-live', live);
     if (!live) { reel.style.height = ''; items.forEach(el => el.removeAttribute('style')); reel.classList.remove('is-zoom', 'is-loading', 'is-wait'); }
-    if (flat) { me.removeAttribute('style'); meText.removeAttribute('style'); [art, flower, meName, meFoot, ...words].forEach(b => b.removeAttribute('style')); return; }
+    if (flat) { [me, art, meFoot, ...words].forEach(b => b.removeAttribute('style')); settled = false; W = me.clientWidth; H = me.offsetHeight; if (W) { fitBloom(W, H); Object.assign(ball, spot(W, H), { open: 1 }); drawBloom(0, 0); } return; }
     if (!reel.offsetWidth) return;                  // 케이스 스터디를 보는 중
-    W = stage.clientWidth; H = me.offsetHeight;
+    W = stage.clientWidth; H = me.offsetHeight; fitBloom(W, H);
     if (live) {
       if (!wasLive) imgs.forEach(im => { im.loading = 'eager'; });
       const at = step ? pos / step : 0;
@@ -211,30 +185,20 @@ void main(){
   function growMe(p, x, y, w, h) {
     const k = smooth(clamp(p / .75)), side = v => (v * (1 - k)).toFixed(1) + 'px', q = smooth(clamp((p - .04) / .76)), at = spot(w, h);
     const put = (el, X, Y, sx, sy, more = '') => { el.style.transform = `translate(${X.toFixed(2)}px, ${Y.toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})${more}`; };
-    const flip = narrow.matches, left = flip ? 24 : W * .09, top = H * (flip ? .55 : .3), big = flip ? W * 1.25 : Math.min(H * 1.06, W * .68);
     me.style.clipPath = k === 1 ? 'none' : `inset(${side(y)} ${side(W - x - w)} ${side(H - y - h)} ${side(x)})`;
     put(art, x * (1 - k), y * (1 - k), mix(w, W, k) / W, mix(h, H, k) / H);
-    const f = mix(at.f, big, q) / 900;
-    if (typo()) {                                   // 낱말이 카드 안의 자리에서 화면을 채우는 자리로 저마다 옮겨 간다
-      const end = spot(W, H), e = q, f = mix(at.f, end.f, e) / 900;
-      Object.assign(petal, { x: mix(x + at.fx, end.fx, e), y: mix(y + at.fy, end.fy, e), f, open: smooth(clamp((q - .3) / .7)) });
-      put(flower, petal.x, petal.y, f, f, ' translate(-450px, -450px)');
-      const a = setWords(w, h), b = setWords(W, H);
-      // 줄의 둘째 낱말은 첫 낱말에 붙어 다닌다. 겹치지 않게 두 줄 → 한 줄이면 옆으로 비킨 다음 올라오고, 한 줄 → 두 줄이면 내려간 다음 옆으로 온다
-      const join = h > w, turn = join ? .5 : .32, early = v => smooth(clamp(v / turn)), late = v => smooth(clamp((v - turn) / .5));
-      words.forEach((el, i) => {
-        const n = i % 2 ? i - 1 : i, t = smooth(clamp((p - .04 - n * .015) / .72)), s = mix(a[n][2], b[n][2], t), gap = (c, j) => (c[i][j] - c[n][j]) / c[n][2] * s;
-        put(el, mix(x + a[n][0], b[n][0], t) + mix(gap(a, 0), gap(b, 0), (join ? early : late)(t)), mix(y + a[n][1], b[n][1], t) + mix(gap(a, 1), gap(b, 1), (join ? late : early)(t)) + (n / 2 - 1) * Math.sin(t * Math.PI) * 110 * s, s, s);   // 옮기는 동안에는 줄 사이를 벌린다
-      });
-      meFoot.style.opacity = smooth(clamp((p - .74) / .2));
-      return nav.classList.toggle('is-on-me', y * (1 - k) < 30);
-    }
-    Object.assign(petal, { x: mix(x + at.fx, W * (flip ? .6 : .745), q), y: mix(y + at.fy, H * (flip ? .3 : .5), q), f, open: smooth(clamp((q - .15) / .6)) });
-    put(flower, petal.x, petal.y, f, f, ' translate(-450px, -450px)');
-    put(meName, mix(x + at.x, left, q), mix(y + at.y, top, q), mix(at.s, 1, q), mix(at.s, 1, q));
+    // 낱말이 카드 안의 자리에서 화면을 채우는 자리로 저마다 옮겨 간다
+    const end = spot(W, H), a = setWords(w, h), b = setWords(W, H);
+    Object.assign(ball, { x: mix(x + at.x, end.x, q), y: mix(y + at.y, end.y, q), size: mix(at.size, end.size, q), open: smooth(clamp((q - .3) / .7)) });
+    // 줄의 둘째 낱말은 첫 낱말에 붙어 다닌다. 겹치지 않게 두 줄 → 한 줄이면 옆으로 비킨 다음 올라오고, 한 줄 → 두 줄이면 내려간 다음 옆으로 온다
+    const join = h > w, turn = join ? .5 : .32, early = v => smooth(clamp(v / turn)), late = v => smooth(clamp((v - turn) / .5));
+    words.forEach((el, i) => {
+      const n = i % 2 ? i - 1 : i, t = smooth(clamp((p - .04 - n * .015) / .72)), s = mix(a[n][2], b[n][2], t), gap = (c, j) => (c[i][j] - c[n][j]) / c[n][2] * s;
+      put(el, mix(x + a[n][0], b[n][0], t) + mix(gap(a, 0), gap(b, 0), (join ? early : late)(t)), mix(y + a[n][1], b[n][1], t) + mix(gap(a, 1), gap(b, 1), (join ? late : early)(t)) + (n / 2 - 1) * Math.sin(t * Math.PI) * 110 * s, s, s);   // 옮기는 동안에는 줄 사이를 벌린다
+    });
+    settled = p >= .83; if (!settled) bloom.leave();
+    meFoot.style.opacity = smooth(clamp((p - .74) / .2));
     nav.classList.toggle('is-on-me', y * (1 - k) < 30);   // 메뉴 글자가 소개 바탕 위에 오면 색을 바꾼다
-    const t = smooth(clamp((p - .72) / .28));
-    meText.style.opacity = t; put(meText, left, top + meName.offsetHeight + 28 + (1 - t) * 40, 1, 1);
   }
   const setTicks = p => ticks.forEach((el, i) => { el.style.transform = `scaleY(${(Math.max(19, 30 * Math.cos((i / TICKS - p) * Math.PI)) / 30).toFixed(3)})`; });
 
@@ -363,11 +327,11 @@ void main(){
     if (!live) drawNarrow(); else if (gl) more = drawLive(now, dt);
     if (swayFlower(now, dt) || more) raf = requestAnimationFrame(frame);
   }
-  // 소개가 보이는 동안에는 꽃이 천천히 흔들리고 커서에 흩어진다. 본문이 다 덮으면 쉰다
+  // 소개가 보이는 동안에는 구슬이 천천히 돌고 커서에 흩어진다. 본문이 다 덮으면 쉰다
   function swayFlower(now, dt) {
     const on = live ? pos > travel : meBox.getBoundingClientRect().top < H;
-    if (!bloom || !on || reel.getBoundingClientRect().bottom < H) return false;
-    bloom.draw(petal.open, now, dt);
+    if (!on || reel.getBoundingClientRect().bottom < H) return false;
+    drawBloom(now, dt);
     return true;
   }
   const play = () => { if (!raf) { prev = performance.now() - 16; raf = requestAnimationFrame(frame); } };
@@ -398,12 +362,12 @@ void main(){
   });
   for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => { drag = null; });
   const stir = e => {
-    if (!bloom || flat || petal.open < .5) return;
-    const r = me.getBoundingClientRect(); bloom.stir((e.clientX - r.left - petal.x) / petal.f + 450, (e.clientY - r.top - petal.y) / petal.f + 450);
+    if (flat || !settled) return;
+    const r = me.getBoundingClientRect(); bloom.stir(e.clientX - r.left, e.clientY - r.top);
   };
   for (const t of ['pointermove', 'pointerdown']) stage.addEventListener(t, stir, { passive: true });
-  for (const t of ['pointerleave', 'pointercancel']) stage.addEventListener(t, () => bloom && bloom.leave());
-  stage.addEventListener('pointerup', e => { if (bloom && e.pointerType !== 'mouse') bloom.leave(); });
+  for (const t of ['pointerleave', 'pointercancel']) stage.addEventListener(t, () => bloom.leave());
+  stage.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') bloom.leave(); });
   addEventListener('scroll', play, { passive: true });
   document.addEventListener('visibilitychange', play);
   // 카드로 들어갔다가 뒤로 오면 보던 카드로 돌아온다
@@ -419,7 +383,7 @@ void main(){
     prepared = true;
     if (!setupGL()) { gl = false; return layout(); }
     layout();
-    const fonts = Promise.race([Promise.all([document.fonts.load("300 100px 'Hahmlet'", cards.map(c => c.names.ko).join('') + meName.textContent), document.fonts.load("italic 30px 'Playfair Display'"), document.fonts.load("400 200px 'IBM Plex Sans KR'", words.map(el => el.textContent).join(''))]).catch(() => {}), new Promise(r => setTimeout(r, 4000))]);
+    const fonts = Promise.race([Promise.all([document.fonts.load("300 100px 'Hahmlet'", cards.map(c => c.names.ko).join('')), document.fonts.load("italic 30px 'Playfair Display'"), document.fonts.load("400 200px 'IBM Plex Sans KR'", words.map(el => el.textContent).join(''))]).catch(() => {}), new Promise(r => setTimeout(r, 4000))]);
     try {
       await Promise.all([...cards.slice(0, last).map(async c => {
         await c.img.decode().catch(() => {});
@@ -439,10 +403,11 @@ void main(){
     const en = reel.dataset.lang === 'en';
     ko.forEach((html, el) => { el.innerHTML = en ? el.dataset.en : html; });
     items.forEach(el => { el.querySelector('span').textContent = el.dataset[reel.dataset.lang].split('|')[0]; });
-    paintMe(); if (gl && loaded) document.fonts.ready.then(() => { drawMe(); play(); });
+    paintMe(); inked = false; if (gl && loaded) document.fonts.ready.then(() => { drawMe(); play(); });
     if (shown >= 0) { const i = shown; shown = -1; setTitle(i); }
     play();
   }
-  addEventListener('reelchange', () => { petal.open = 0; dress(); layout(); });
+  addEventListener('reelchange', () => { dress(); layout(); });
+  document.fonts.addEventListener('loadingdone', () => { inked = false; play(); });
   dress(); layout(); prepare();
 })();
