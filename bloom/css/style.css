@@ -48,6 +48,7 @@ main { position: relative; z-index: 1; background: var(--bg); }
 .reel { --g0: #F4EEE6; --g1: #F8D2C5; --g2: #C2DFD1; --g3: #FAE9D0; --m0: #1B4A40; --m1: #0D1614; --m2: #F08C74; --m3: #F9C9A8; --m-ink: #F6F0E8; --r-ink: #101011; }
 .reel[data-tone=paper] { --g0: #F5F3EE; --g1: #CFC9BD; --g2: #DAD9D6; --g3: #FFFFFF; --m0: #4B4842; --m1: #101011; --m2: #BDB6A8; --m3: #F1ECE2; }
 .reel[data-tone=dusk] { --g0: #0F1514; --g1: #8A4235; --g2: #1E5A4C; --g3: #2B2430; --m0: #FBE9DA; --m1: #F3C4B0; --m2: #E8674F; --m3: #F9A98C; --m-ink: #101011; --r-ink: #F6F0E8; }
+.reel[data-tone=pearl] { --g0: #FBFAFD; --g1: #F9DFE3; --g2: #DDF0EC; --g3: #E6E3FA; --m0: #E9E5FB; --m1: #FDF7F6; --m2: #F2A9B4; --m3: #C9C6F6; --m-ink: #141416; --font-title: var(--font-sans); --font-title-en: var(--font-sans); }
 .reel { position: relative; isolation: isolate; background: var(--g0); color: var(--r-ink); }
 .reel__bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--g0); }
 .reel__bg::before { content: ""; position: absolute; inset: -25%; background: radial-gradient(45% 50% at 22% 26%, var(--g1), transparent), radial-gradient(48% 55% at 80% 72%, var(--g2), transparent), radial-gradient(40% 45% at 70% 18%, var(--g3), transparent); animation: drift 16s ease-in-out infinite alternate; }
@@ -68,6 +69,25 @@ main { position: relative; z-index: 1; background: var(--bg); }
 .reel:not(.is-live) .reel__cards li { box-shadow: 0 2px 4px rgb(24 12 12 / .12), 0 14px 26px -8px rgb(24 12 12 / .38); }
 .reel__cards span { display: none; }
 .reel__canvas, .reel__title, .reel__dash, .reel__pill, .reel__ruler, .reel__who, .reel__cover, .reel__bar { display: none; }
+
+/* 첫 화면(pearl): 화면을 채우는 글자와 그 뒤의 물방울 */
+.type { display: none; }
+[data-tone=pearl] .type { display: block; position: relative; height: 100svh; overflow: hidden; }
+.type__drop { position: absolute; left: 0; top: 0; width: 900px; height: 900px; transform-origin: 0 0; will-change: transform; }
+.reel:not(.is-on) .type__drop { left: 50%; top: 50%; width: min(108svh, 83vw); height: auto; transform: translate(-50%, -50%); }
+br.m { display: none; }
+.type__lines { position: absolute; inset: 72px 10vw 64px; display: flex; flex-direction: column; justify-content: space-evenly; font: 400 min(9.6vw, 19svh)/1.2 var(--font-sans); letter-spacing: -.045em; white-space: nowrap; }
+.type__lines span { will-change: transform; }
+.type__lines span:nth-child(2) { align-self: flex-end; }
+.type__lines span:nth-child(3) { margin-left: 8.5%; }
+.type__foot { position: absolute; left: 10vw; right: 10vw; bottom: 28px; display: flex; justify-content: space-between; font-size: 16px; font-weight: 600; }
+.type__foot span + span { font-weight: 500; }
+.is-live[data-tone=pearl] .type { position: absolute; inset: 0; z-index: 1; height: auto; pointer-events: none; }
+.is-on[data-tone=pearl] :is(.type__drop, .type__lines span, .type__foot) { opacity: 0; }
+.is-lead:not(.is-loading) :is(.reel__title, .reel__ruler, .reel__dash) { opacity: 0; }
+.is-lead .reel__cards { pointer-events: none; }
+[data-tone=pearl] :is(.reel__name, .me__name) { font-weight: 400; }
+.reel[data-tone=pearl][data-lang=en] :is(.reel__name, .me__name) { font-style: normal; letter-spacing: -.05em; }
 
 /* 소개 */
 .me { position: relative; overflow: hidden; display: grid; align-content: center; gap: 32px; min-height: 100svh; padding: 96px 9vw; background: var(--m1); color: var(--m-ink); }
@@ -141,6 +161,12 @@ main { position: relative; z-index: 1; background: var(--bg); }
   .is-on .reel__ruler { position: fixed; z-index: 2; left: 15px; right: 15px; bottom: 20px; height: 30px; display: flex; justify-content: space-between; align-items: flex-end; color: #fff; mix-blend-mode: difference; pointer-events: none; transition: opacity .3s; }
   .is-on .reel__ruler.is-off { opacity: 0; }
   .me__name { font-size: min(13.5vw, 11svh); }
+  .is-on[data-tone=pearl] .reel__cover { display: none; }
+  .is-on[data-tone=pearl] .type { position: sticky; top: 0; pointer-events: none; }
+  .type__lines { inset: 80px 20px 88px; font-size: min(18.4vw, 10.6svh); line-height: 1.14; justify-content: center; gap: .24em; }
+  br.m { display: inline; }
+  .type__lines span:nth-child(3) { margin-left: 0; }
+  .type__foot { left: 20px; right: 20px; bottom: 32px; }
 }
 
 /* ===== 헤더 ===== */
@@ -275,6 +301,7 @@ main { position: relative; z-index: 1; background: var(--bg); }
 /* ===== 표지 장면 (js/cover.js): 큰 이름 + 비스듬한 휴대폰 + 소품 ===== */
 .cv { position: absolute; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none; }
 .cv > * { position: absolute; left: 0; top: 0; margin: 0; transform-origin: 0 0; will-change: transform; }
+.cv__orb { width: 900px; height: 900px; max-width: none; }
 .cv__name { font: 700 200px/.92 var(--font-sans); letter-spacing: -.035em; text-align: center; white-space: nowrap; }
 .cv__prop { width: 400px; height: auto; max-width: none; filter: drop-shadow(0 26px 26px rgb(10 10 30 / .3)); }
 .cv__prop--cloth, .cv__prop--bubble, .cv__prop--drop, .cv__prop--heart, .cv__prop--seats { filter: none; }
