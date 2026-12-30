@@ -20,14 +20,6 @@ window.Cover = (() => {
     aqua: { name: 'AQUA<br>VEIL', img: 'works/aquaveil-m', cls: 'phone--aqua', font: "500 200px 'Noto Serif KR'", ink: '#0B4A72', bg: 'linear-gradient(180deg, rgb(230 247 253 / .72), rgb(120 200 230 / .35)), url(images/intro/props/water.webp) 50% / cover',
       props: [['drop', .12, .42, .16, .14, .2, .14, 0], ['drop', .9, .52, .11, .9, .3, .1, 0], ['ampoule', .82, .8, .4, .74, .66, .5, 12, 1], ['drop', .14, .87, .22, .22, .82, .18, 0, 1]] },
   };
-  // data-tone="pearl": 같은 장면을 옅은 진줏빛 바탕, 먹색 이름, 이름 뒤의 물방울(props/pearl.webp)로 바꾼다
-  const PEARL = {
-    moodi: { bg: ['#E3D9FB', '#F8F4FF'] }, meets: { bg: ['#D3E2FD', '#F4F8FF'] }, samala: { bg: ['#CDEAF8', '#F3FBFE'] },
-    ntck: { bg: ['#F8D3D2', '#FFF5F2'] }, aqua: { bg: ['#CBECE8', '#F2FBFA'] },
-    hue: { bg: ['#EDE0D6', '#FBF7F3'], props: SCENES.hue.props.filter(p => p[0] !== 'cloth') },
-  };
-  const pearl = () => document.getElementById('top').dataset.tone === 'pearl';
-  const look = key => { if (!pearl()) return SCENES[key]; const t = PEARL[key], [a, b] = t.bg; return { font: "500 200px 'IBM Plex Sans KR'", ...SCENES[key], ...t, ink: '#141416', orb: true, bg: `radial-gradient(60% 50% at 50% 52%, #FFFFFFCC, transparent), linear-gradient(165deg, ${b}, ${a})` }; };
   const CASES = { 'case-moodi': 'moodi', 'case-dongheng': 'meets', 'case-samala': 'samala', 'case-ntck': 'ntck' };
   const PHONE = 300, DEPTH = 30, SLICES = 12;       // 휴대폰의 원래 너비, 두께, 두께를 이루는 겹 수
   const TILT = [16, 28, -19];                       // 비스듬히 선 각도 (x, y, z)
@@ -38,14 +30,14 @@ window.Cover = (() => {
 
   /* ---------- 장면 만들기 ---------- */
   function scene(key) {
-    const c = look(key), el = div('cv');
+    const c = SCENES[key], el = div('cv');
     el.setAttribute('aria-hidden', 'true');
     const prop = p => `<img class="cv__prop cv__prop--${p[0]}" src="images/intro/props/${p[0]}.webp" alt="" draggable="false">`;
-    el.innerHTML = `<div class="cv__bg"></div>${c.orb ? '<img class="cv__orb" src="images/intro/props/pearl.webp" alt="" draggable="false">' : ''}<p class="cv__name">${c.name}</p>${c.props.filter(p => !p[8]).map(prop).join('')}
+    el.innerHTML = `<div class="cv__bg"></div><p class="cv__name">${c.name}</p>${c.props.filter(p => !p[8]).map(prop).join('')}
       <div class="cv__phone"><i class="cv__shadow"></i>${Array.from({ length: SLICES }, (_, i) => `<i class="cv__slice" style="transform:translateZ(${(-DEPTH * (SLICES - i) / SLICES).toFixed(1)}px)"></i>`).join('')}
         <div class="phone ${c.cls || ''}"><div class="phone__body"><div class="phone__screen"><img src="images/${c.img}.webp" width="780" height="1580" alt="" draggable="false"></div></div><i class="cv__glare"></i></div></div>
       ${c.props.filter(p => p[8]).map(prop).join('')}`;
-    const s = { c, el, bg: el.children[0], name: el.querySelector('.cv__name'), orb: el.querySelector('.cv__orb'), phone: el.querySelector('.cv__phone'), glare: el.querySelector('.cv__glare') };
+    const s = { c, el, bg: el.children[0], name: el.children[1], phone: el.querySelector('.cv__phone'), glare: el.querySelector('.cv__glare') };
     s.bg.style.background = c.bg; s.name.style.color = c.ink; if (c.font) s.name.style.font = c.font.replace('200px', '200px/.92');
     s.props = [...c.props.filter(p => !p[8]), ...c.props.filter(p => p[8])].map((at, i) => ({ at, el: el.querySelectorAll('.cv__prop')[i] }));
     return s;
@@ -57,10 +49,6 @@ window.Cover = (() => {
     const put = (el, t) => { el.style.transform = t; };
     s.bg.style.width = w + 'px'; s.bg.style.height = h + 'px'; put(s.bg, `translate(${x}px, ${y}px)`); s.bg.style.opacity = 1 - span(p, .2, .7);
 
-    if (s.orb) {
-      const f = mix(w * 1.5, h * 1.26, k) / 900 * (1 + span(p, 0, .8) * .35);
-      put(s.orb, `translate(${(x + w * .5).toFixed(2)}px, ${(y + h * mix(.36, .52, k)).toFixed(2)}px) scale(${f.toFixed(4)}) translate(-450px, -450px)`); s.orb.style.opacity = 1 - span(p, .15, .65);
-    }
     let X = x + w * .5, Y = y + h * mix(.6, .53, k), sc = mix(w * .63, h * .4, k) / PHONE;
     const a = span(p, 0, .9), r = TILT.map((v, i) => v * (1 - a) + (i === 1 ? sway * 26 : 0));
     if (to) { X = mix(X, to.phone.x + to.phone.w / 2, a); Y = mix(Y, to.phone.y + to.phone.h / 2, a); sc = mix(sc, to.phone.w / PHONE, a); }
@@ -163,8 +151,7 @@ window.Cover = (() => {
     fly.remove();
   }
   // 누르기 전에 장면에 쓰는 이미지를 미리 받아 둔다
-  const warm = () => { if (pearl()) new Image().src = 'images/intro/props/pearl.webp'; if (!still.matches) Object.values(SCENES).forEach(c => [c.img, ...c.props.map(p => 'intro/props/' + p[0])].forEach(f => { new Image().src = `images/${f}.webp`; })); };
+  const warm = () => { if (!still.matches) Object.values(SCENES).forEach(c => [c.img, ...c.props.map(p => 'intro/props/' + p[0])].forEach(f => { new Image().src = `images/${f}.webp`; })); };
   addEventListener('load', () => setTimeout(warm, 2500));
-  addEventListener('reelchange', () => covers.forEach(c => { if (c.s) { c.s.el.remove(); c.foot.remove(); c.s = null; } }));   // 색 시안이 바뀌면 장면을 다시 만든다
   return { scene, place, go, refresh, keys: Object.keys(SCENES) };
 })();
