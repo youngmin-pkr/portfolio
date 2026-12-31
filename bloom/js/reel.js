@@ -156,15 +156,14 @@ void main(){
   /* ---------- 소개로 넘어가기: 큰 글자의 뜻 그대로 간다. 화면은 멈춰 있고
      1) 피우고: 막이 활짝 피어나고, 그사이 글자가 위에서부터 꽃가루처럼 흩어진다. 다 피었을 때는 글자가 없다
      2) 다듬고: 꽃이 둥글게 다듬어지며 #about 옆으로 내려간다 ---------- */
-  const about = document.getElementById('about'), hello = about.querySelector('.intro'), header = document.querySelector('.site-header');
+  const about = document.getElementById('about'), photo = about.querySelector('.profile__photo'), facts = about.querySelector('.facts'), header = document.querySelector('.site-header');
   const LEAVE = 2.1, MEET = 1.6;                     // 넘어가는 길이, 본문이 화면 아래에서 들어오기 시작하는 때 (화면 높이 대비)
   let say = [1, 1], low = 0, begin = 0;              // say: 첫 구절과 나머지가 남은 정도, low: 넘어간 정도(0~1), begin: 큰 글자가 다 펼쳐진 스크롤 위치
   const rise = () => parseFloat(getComputedStyle(about).scrollMarginTop);      // 메뉴로 왔을 때 #about이 멈추는 높이
-  // 꽃공이 머무는 자리. 넓은 화면은 이름 오른쪽(정보 여섯 칸 위), 좁은 화면은 이름 위
+  // 꽃공이 머무는 자리: 소개 사진의 오른쪽 위에 걸쳐 뒤에서 비친다
   function rest() {
-    if (narrow.matches) { const top = 72, room = H - hello.offsetHeight + hello.firstElementChild.offsetTop - hello.offsetTop, h = Math.max(H * .3, room - top), d = Math.min(W * .84, h); return { x: W / 2, y: top + h / 2, size: d / Bloom.SIZE }; }
-    const inner = Math.min(W, about.offsetWidth) - parseFloat(getComputedStyle(about).paddingLeft) * 2, h = hello.offsetHeight, d = Math.min(h, inner * .5);
-    return { x: (W + inner) / 2 - d * .5, y: rise() + h / 2, size: d * .94 / Bloom.SIZE };
+    const a = about.getBoundingClientRect(), p = photo.getBoundingClientRect(), d = Math.min(p.width * 1.02, 212), end = narrow.matches ? W : facts.getBoundingClientRect().left - 36;      // 오른쪽 글을 가리지 않는다
+    return { x: Math.min(p.right + d * .12, end - d * .5) - me.getBoundingClientRect().left, y: rise() + p.top - a.top + p.height * .36, size: d / Bloom.SIZE };
   }
   function goDown(dt) {
     const to = settled ? clamp((scrollY - begin - H * .06) / (H * LEAVE)) : 0; low = dt ? low + (to - low) * (1 - Math.exp(-dt * 9)) : to; if (Math.abs(to - low) < .0005) low = to;
@@ -176,9 +175,9 @@ void main(){
     const a = spot(W, H), b = rest(), k = smooth(clamp((low - .56) / .40)), dip = Math.sin(k * Math.PI) * H * .08;      // 다 핀 다음, 다듬어지면서 아래로 가라앉았다가 자리로 간다
     Object.assign(ball, { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k) + dip, size: mix(a.size, b.size, k), form: clamp((low - .04) / .92) });
   }
-  // 인트로의 끝과 본문의 소개가 겹치는 길이: 소개가 제자리에 올 때까지 꽃공이 화면에 머물다가 이름과 함께 올라간다
+  // 인트로의 끝과 본문의 소개가 겹치는 길이: 소개가 제자리에 올 때까지 꽃공이 화면에 머물다가 사진과 함께 올라간다
   function overlap() {
-    const main = document.querySelector('main'), tail = narrow.matches ? hello.getBoundingClientRect().bottom - main.getBoundingClientRect().top + header.offsetHeight : H + header.offsetHeight + about.getBoundingClientRect().top - main.getBoundingClientRect().top - rise();
+    const main = document.querySelector('main'), tail = H + header.offsetHeight + about.getBoundingClientRect().top - main.getBoundingClientRect().top - rise();
     reel.style.marginBottom = -tail + 'px'; return tail + H * (1 + MEET);
   }
   function swapNav() {
