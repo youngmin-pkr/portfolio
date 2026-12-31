@@ -1,4 +1,4 @@
-// 인트로 카드 그림을 js/cover.js의 장면에서 캡처한다. 장면(SCENES)을 고쳤을 때 bloom/에서 실행: node tools/intro-thumbs.js
+// 인트로 카드 그림을 js/cover.js의 장면에서 캡처한다. 장면(SCENES)을 고쳤을 때 저장소 맨 위 폴더에서 실행: node tools/intro-thumbs.js
 // 필요한 것: playwright, ImageMagick(convert)
 const { chromium } = require('playwright'), { execFileSync } = require('child_process'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), out = path.join(root, 'images/intro');
