@@ -21,8 +21,8 @@
   --font-title-en: 'Playfair Display', 'Hahmlet', serif;  /* 영문판의 기울인 제목 */
   --font-mono: 'IBM Plex Mono', monospace;
 
-  --container: 1200px;
-  --pad: clamp(20px, 4vw, 40px);
+  --container: 1440px;
+  --pad: clamp(20px, 5vw, 80px);
   --radius: 24px;
   --ease: cubic-bezier(.2, .8, .2, 1);
 }
@@ -172,10 +172,11 @@ main { position: relative; z-index: 1; }
 
 .section__lead { margin: -12px 0 0; max-width: 640px; font-size: 18px; line-height: 1.75; color: var(--ink-2); }
 
-/* 소개: 왼쪽에 사진(뒤에서 꽃공이 비친다, js/reel.js의 rest)과 이름·연락처, 오른쪽에 네 묶음. 다음 섹션 제목은 이 화면에 보이지 않는다 */
+/* 소개: 왼쪽에 꽃공이 머무는 자리(js/reel.js의 rest)와 그 아래 이름·연락처, 오른쪽에 네 묶음. 다음 섹션 제목은 이 화면에 보이지 않는다 */
 #about { gap: 24px; min-height: calc(124svh - 96px); padding-block: clamp(8px, 5svh, 56px) 26svh; }
-.about { display: grid; grid-template-columns: 336px minmax(0, 1fr); gap: 64px; align-items: start; }
-.profile__photo { display: grid; place-items: center; width: clamp(196px, 27svh, 260px); height: auto; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; background: var(--soft); color: var(--muted); font-size: 15px; }
+.about { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: clamp(48px, 5vw, 88px); align-items: start; }
+.profile__bloom { width: min(100%, clamp(260px, 42svh, 420px)); aspect-ratio: 1; }
+.is-flat .profile__bloom { display: none; }
 .profile__name { margin: 20px 0 0; font-size: clamp(36px, 3.4vw, 48px); line-height: 1.2; font-weight: 600; letter-spacing: -.045em; }
 .profile__lead { margin: 4px 0 0; font-size: 16px; line-height: 1.6; }
 .profile__contact { margin: 12px 0 0; font-size: 16px; line-height: 1.6; }
@@ -271,7 +272,7 @@ main { position: relative; z-index: 1; }
 .lead-work h4 { margin: 6px 0 20px; font-size: 28px; line-height: 1.35; letter-spacing: -.02em; }
 .lead-work__links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 @media (max-width: 900px) { .lead-work { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
-.works { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 32px 24px; }
+.works { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(min(320px, 100%), 30%, 480px), 1fr)); gap: 32px 24px; }
 .work { scroll-margin-top: 110px; outline: none; }
 .work h3 { margin: 4px 0; font-size: 18px; }
 .work p { margin: 0; color: var(--ink-2); }
@@ -313,7 +314,7 @@ main { overflow-x: clip; }
 .is-on .hero-web { margin-bottom: 0; }
 .hero-web .phone { position: absolute; right: -3%; bottom: -14%; width: 27%; }
 /* 웹 배너: 비율이 달라도 자르지 않는다 */
-.banners { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 32px 24px; align-items: start; }
+.banners { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(min(320px, 100%), 30%, 480px), 1fr)); gap: 32px 24px; align-items: start; }
 .banner { margin: 0; min-width: 0; }
 .banner--wide { grid-column: 1 / -1; }
 .banner img { display: block; width: 100%; height: auto; border-radius: 12px; }
@@ -450,7 +451,7 @@ main { overflow-x: clip; }
 @media (max-width: 900px) {
   #about { padding-block: 16px 128px; }
   .about { grid-template-columns: minmax(0, 1fr); gap: 56px; }
-  .profile__photo { width: 204px; }
+  .profile__bloom { width: min(100%, 340px); margin-inline: auto; }
   .facts { grid-template-columns: minmax(0, 1fr); gap: 48px; }
 }
 @media (min-width: 901px) and (max-width: 1100px) { .about { grid-template-columns: 260px minmax(0, 1fr); gap: 40px; } .facts { column-gap: 32px; } .fact__list li { grid-template-columns: minmax(0, 1fr); gap: 0; } }
