@@ -78,11 +78,33 @@ window.Cover = (() => {
     const main = hero.querySelector('[data-main]');
     covers.push({ key, art, hero, track, box, main, name: hero.querySelector('.case__name'), sides: [...main.parentElement.children].filter(el => el !== main), texts: [...hero.querySelectorAll('.case__intro > :not(h1), .case__title > :not(.case__name)')], foot: null, s: null, at: 0 });
   }
+  // 맨 아래: 다음 작업의 표지. 더 내리면 화면을 채우고, 그대로 다음 케이스 스터디의 맨 위가 된다 (읽기 도구와 키보드는 위의 '다음 프로젝트' 단추를 쓴다)
+  covers.forEach(c => {
+    const href = c.art.querySelector('.case__nav .btn--dark').getAttribute('href'), key = CASES[href.slice(1)], track = div('next-track', `<div class="next"><p class="next__label"><span>다음 작업</span><strong>${SCENES[key].name}</strong></p><a class="next__link" tabindex="-1"></a></div>`);
+    track.setAttribute('aria-hidden', 'true'); c.art.append(track);
+    const box = track.firstChild, link = box.querySelector('a'); link.href = href;
+    c.next = { href, key, track, box, link, label: box.querySelector('p'), s: null, at: 0, rect: null };
+    link.addEventListener('click', e => { if (!fits() || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (!busy) onward(c.next, 700); });
+  });
+  const nextGoal = n => { const b = n.track.getBoundingClientRect(), run = b.height - innerHeight; return run > 0 ? clamp((-b.top / run - .12) / .8) : 0; };
+  function drawNext(n) {
+    const b = n.box.getBoundingClientRect(), W = b.width, H = b.height, k = smooth(n.at), small = W < 720;
+    if (b.top > innerHeight * 1.5) return;
+    if (!n.s) { n.s = scene(n.key); n.link.append(n.s.el); document.fonts.ready.then(() => { n.s.nw = n.s.nh = 0; play(); }); }
+    const w = mix(small ? W - 40 : W * .56, W, k), h = mix(H * (small ? .46 : .56), H, k), x = (W - w) / 2, y = mix(H * .3, 0, k);
+    n.link.style.clipPath = `inset(${y.toFixed(1)}px ${x.toFixed(1)}px ${(H - y - h).toFixed(1)}px round ${(24 * (1 - k)).toFixed(1)}px)`;
+    place(n.s, x, y, w, h, 0, null, Math.sin(k * Math.PI) * .6);
+    n.label.style.opacity = 1 - span(n.at, .05, .4); n.rect = { x, y: y + b.top, w, h };
+    if (n.at > .8) { header.classList.add('is-cover'); header.style.setProperty('--cover-ink', n.s.c.ink); }
+  }
+  async function onward(n, ms) { const h = hold(); try { await go(n.key, n.rect, n.href, ms); h.y = 0; scrollTo({ top: 0, behavior: 'instant' }); } finally { h.free(); } }
+  let by = '';                                      // 마지막으로 스크롤한 방법. 휠이나 손가락으로 끝까지 내렸을 때만 저절로 넘어간다
+  for (const t of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(t, e => { if (t !== 'pointerdown' || e.pointerType === 'mouse') by = t; }, { passive: true });
   const now = () => covers.find(c => !c.art.hidden);
   let raf = 0, prev = 0;
   function measure(c) {
     const on = fits(), root = document.documentElement;
-    c.track.classList.toggle('is-on', on);
+    c.track.classList.toggle('is-on', on); c.next.track.hidden = !on;
     root.style.setProperty('--vw', root.clientWidth + 'px'); root.style.setProperty('--head', header.offsetHeight + 'px');
     if (!on) { [...c.sides, ...c.texts].forEach(el => { el.style.transform = el.style.opacity = ''; }); header.classList.remove('is-cover'); return; }
     if (!c.s) {
@@ -108,12 +130,15 @@ window.Cover = (() => {
     raf = 0; const c = now(); if (!c || !c.track.classList.contains('is-on')) return;
     const to = goal(c), dt = Math.min(t - prev, 50) / 1000; prev = t;
     c.at = Math.abs(to - c.at) < .0008 ? to : c.at + (to - c.at) * (1 - Math.exp(-dt * 9));
-    draw(c); if (c.at !== to) raf = requestAnimationFrame(frame);
+    draw(c);
+    const n = c.next, end = nextGoal(n); n.at = Math.abs(end - n.at) < .002 ? end : n.at + (end - n.at) * (1 - Math.exp(-dt * 9)); drawNext(n);
+    if (n.at === 1 && !busy && (by === 'wheel' || by === 'touchmove')) return onward(n, 0);
+    if (c.at !== to || n.at !== end) raf = requestAnimationFrame(frame);
   }
   const play = () => { if (!raf && now()) { prev = performance.now() - 16; raf = requestAnimationFrame(frame); } };
   function refresh() {                              // 케이스 스터디를 열었거나 화면 크기가 바뀌었을 때
     const c = now(); if (!c) { header.classList.remove('is-cover'); return; }
-    measure(c); if (c.track.classList.contains('is-on')) { c.at = goal(c); draw(c); }
+    measure(c); if (c.track.classList.contains('is-on')) { c.at = goal(c); draw(c); c.next.at = nextGoal(c.next); drawNext(c.next); }
   }
   addEventListener('scroll', play, { passive: true });
   addEventListener('resize', refresh); still.addEventListener('change', refresh);
@@ -123,7 +148,7 @@ window.Cover = (() => {
   const tick = (ms, step) => new Promise(done => { const t0 = performance.now(); (function f() { const t = clamp((performance.now() - t0) / ms); step(t); t < 1 ? requestAnimationFrame(f) : done(); })(); });
   const frames = n => new Promise(r => { (function f() { n-- ? requestAnimationFrame(f) : r(); })(); });
   // 카드 자리(r)에서 화면 전체로 커진 뒤 href로 간다
-  async function go(key, r, href) {
+  async function go(key, r, href, ms = 950) {
     const fly = div('cv-fly'), s = scene(key); fly.append(s.el); document.body.append(fly);
     const W = document.documentElement.clientWidth, H = fly.offsetHeight;
     const cut = (x, y, w, h) => { fly.style.clipPath = `inset(${y}px ${W - x - w}px ${H - y - h}px ${x}px)`; };
@@ -132,7 +157,7 @@ window.Cover = (() => {
     move(r, full, 0, 0);
     await Promise.all([Promise.race([Promise.all([...s.el.querySelectorAll('img')].map(im => im.decode().catch(() => {}))), new Promise(d => setTimeout(d, 600))]), document.fonts.load(s.c.font || "700 200px 'IBM Plex Sans KR'", s.c.name)]);
     s.nw = s.nh = 0;
-    await tick(950, t => { fly.style.opacity = clamp(t * 7); const k = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2; move(r, full, k, Math.sin(k * Math.PI)); });
+    if (ms) await tick(ms, t => { fly.style.opacity = clamp(t * 7); const k = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2; move(r, full, k, Math.sin(k * Math.PI)); });
     const target = document.querySelector(href);
     if (href.startsWith('#case-')) {
       const turned = new Promise(d => addEventListener('hashchange', d, { once: true }));
@@ -146,45 +171,65 @@ window.Cover = (() => {
       img.loading = 'eager'; await img.decode().catch(() => {});
       const b = img.getBoundingClientRect(), to = { x: b.left, y: b.top, w: b.width, h: b.height };
       await tick(900, t => { move(full, to, 1 - (1 - t) ** 3, 0); fly.style.opacity = 1 - span(t, .55, 1); });
-      target.tabIndex = -1; target.focus({ preventScroll: true });
+      target.tabIndex = -1; target.focus({ preventScroll: true }); visit = { key, y: scrollY, img };
     }
     fly.remove();
   }
-  /* ---------- 카드로 돌아가기: 케이스 스터디 맨 위에서 한 번 더 위로 올리면 표지가 보던 카드 자리로 줄어든다 ---------- */
+  /* ---------- 화면을 바꾸는 동안 남은 스크롤 관성이 새 화면을 밀지 않게 잡아 둔다 ---------- */
   let busy = false;
-  const hold = e => e.preventDefault();             // 돌아가는 동안 남은 스크롤 관성이 카드 줄을 밀지 않게 한다
-  async function back(c) {
-    if (busy || !api.cards) return;
-    busy = true; for (const t of ['wheel', 'touchmove']) addEventListener(t, hold, { passive: false });
-    const flying = fits(), fly = div('cv-fly'), s = flying && scene(c.key);
+  function hold() {
+    const h = { y: null, at: performance.now() }, stop = e => { h.at = performance.now(); if (e.cancelable) e.preventDefault(); }, pin = () => { if (h.y !== null && Math.abs(scrollY - h.y) > 1) scrollTo({ top: h.y, behavior: 'instant' }); };
+    busy = true; for (const t of ['wheel', 'touchmove']) addEventListener(t, stop, { passive: false }); addEventListener('scroll', pin);
+    h.free = () => {
+      const t0 = performance.now();
+      (function wait() {
+        const t = performance.now(); if ((t - h.at < 260 || t - t0 < 300) && t - t0 < 1500) return setTimeout(wait, 40);
+        for (const k of ['wheel', 'touchmove']) removeEventListener(k, stop); removeEventListener('scroll', pin); busy = false;
+      })();
+    };
+    return h;
+  }
+
+  /* ---------- 카드로 돌아가기: 들어온 자리(케이스 스터디 맨 위, 랜딩 이미지)에서 위로 올리면 표지가 보던 카드 자리로 줄어든다 ---------- */
+  let visit = null;                                 // 카드에서 바로 온 랜딩: { key, y, img }. 읽으러 내려가면 잊는다
+  const place0 = () => { const c = now(); return c ? { key: c.key, y: 0 } : visit; };
+  async function back(v) {
+    if (busy || !v || !api.cards) return;
+    const h = hold(), flying = fits(), fly = div('cv-fly'), s = flying && scene(v.key), W = document.documentElement.clientWidth;
     try {
+      let a = { left: 0, top: 0, width: W, height: 0 }, H = 0;
+      const put = (b, k, sway) => { const n = [mix(a.left, b.left, k), mix(a.top, b.top, k), mix(a.width, b.width, k), mix(a.height, b.height, k)]; fly.style.clipPath = `inset(${n[1]}px ${W - n[0] - n[2]}px ${H - n[1] - n[3]}px ${n[0]}px)`; place(s, ...n, 0, null, sway); };
       if (flying) {
-        fly.append(s.el); document.body.append(fly); place(s, 0, 0, document.documentElement.clientWidth, fly.offsetHeight, 0, null, 0);
+        fly.append(s.el); document.body.append(fly); H = fly.offsetHeight; a = v.img ? v.img.getBoundingClientRect() : { ...a, height: H }; put(a, 0, 0);
         await Promise.race([Promise.all([...s.el.querySelectorAll('img')].map(im => im.decode().catch(() => {}))), new Promise(d => setTimeout(d, 400))]);
       }
-      const turned = new Promise(d => addEventListener('hashchange', d, { once: true }));
-      location.hash = '#top'; await turned; await frames(2);
-      const el = api.cards.open(c.key); await frames(3);
-      if (flying) {
-        const b = el.getBoundingClientRect(), W = document.documentElement.clientWidth, H = fly.offsetHeight;
-        await tick(900, t => {
-          const k = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, v = [mix(0, b.left, k), mix(0, b.top, k), mix(W, b.width, k), mix(H, b.height, k)];
-          fly.style.clipPath = `inset(${v[1]}px ${W - v[0] - v[2]}px ${H - v[1] - v[3]}px ${v[0]}px)`; place(s, ...v, 0, null, Math.sin(k * Math.PI)); fly.style.opacity = 1 - span(t, .86, 1);
-        });
-      }
+      visit = null;
+      if (location.hash !== '#top') { const turned = new Promise(d => { addEventListener('hashchange', d, { once: true }); setTimeout(d, 600); }); location.hash = '#top'; await turned; }
+      await frames(2);
+      const el = api.cards.open(v.key); h.y = scrollY; await frames(3);
+      if (flying) { const b = el.getBoundingClientRect(); await tick(900, t => { const k = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2; put(b, k, Math.sin(k * Math.PI)); fly.style.opacity = 1 - span(t, .86, 1); }); }
       el.querySelector('a').focus({ preventScroll: true });
-    } finally { fly.remove(); setTimeout(() => { busy = false; for (const t of ['wheel', 'touchmove']) removeEventListener(t, hold); }, 250); }
+    } finally { fly.remove(); h.free(); }
   }
-  // 맨 위에서 새로 시작한 동작만 센다. 읽다가 빠르게 올라온 스크롤로는 돌아가지 않는다
-  let pull = 0, last = 0, fromTop = false, startY = null;
+  // 들어온 자리에서 새로 시작한 '위로'만 센다. 읽다가 한 번에 올라온 스크롤의 관성으로는 돌아가지 않는다
+  // 새로 시작했다고 보는 때: 잠깐 쉬었다가 굴림 / 관성이 줄다가 다시 세짐(트랙패드를 또 쓸어 올림) / 맨 위에 닿고도 같은 세기로 계속 굴림(마우스 휠)
+  let pull = 0, times = 0, last = 0, size = 0, since = 0, armed = false;
+  const reset = () => { pull = times = since = 0; armed = false; };
   addEventListener('wheel', e => {
-    const c = now(), t = performance.now(); if (!c || busy || e.ctrlKey) return;
-    if (t - last > 180 || e.deltaY > 0) { fromTop = scrollY <= 0; pull = 0; } last = t;
-    if (fromTop && scrollY <= 0 && e.deltaY < 0) { pull -= e.deltaY * (e.deltaMode ? 30 : 1); if (pull > 60) back(c); }
+    const v = place0(), t = performance.now(), d = -e.deltaY * (e.deltaMode === 1 ? 30 : e.deltaMode === 2 ? innerHeight : 1), gap = t - last, was = size;
+    last = t; size = d; if (!v || busy || e.ctrlKey || !d) return;
+    if (d < 0 || (!armed && scrollY > v.y + 1)) return reset();
+    if (!since) since = t; if (gap > 1500) pull = times = 0;
+    if (gap > 140) { armed = true; times++; }
+    else if (t - since > 200 && d >= 12 && d > was * 1.3 || t - since > 350 && d >= 50 && d >= was * .97) armed = true;
+    if (armed && (pull += d) > 40 || times > 1) { reset(); back(v); }
   }, { passive: true });
-  addEventListener('touchstart', e => { startY = now() && !busy && scrollY <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
-  addEventListener('touchmove', e => { if (startY === null) return; if (e.touches.length > 1 || scrollY > 0) startY = null; else if (e.touches[0].clientY - startY > 80) { startY = null; back(now()); } }, { passive: true });
-  addEventListener('keydown', e => { if (['ArrowUp', 'PageUp'].includes(e.key) && !e.repeat && !e.altKey && !e.metaKey && !e.ctrlKey && now() && scrollY <= 0) back(now()); });
+  let startY = null;
+  addEventListener('touchstart', e => { const v = place0(); startY = v && !busy && scrollY <= v.y + 1 && e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+  addEventListener('touchmove', e => { if (startY === null) return; if (e.touches.length > 1 || e.touches[0].clientY < startY - 10) startY = null; else if (e.touches[0].clientY - startY > 70) { startY = null; back(place0()); } }, { passive: true });
+  addEventListener('keydown', e => { if (['ArrowUp', 'PageUp'].includes(e.key) && !e.repeat && !e.altKey && !e.metaKey && !e.ctrlKey && now() && scrollY <= 0) back(place0()); });
+  addEventListener('scroll', () => { if (visit && !busy && (scrollY > visit.y + 120 || scrollY < visit.y - 300)) visit = null; }, { passive: true });
+  addEventListener('hashchange', () => { visit = null; });
 
   // 누르기 전에 장면에 쓰는 이미지를 미리 받아 둔다
   const warm = () => { if (!still.matches) Object.values(SCENES).forEach(c => [c.img, ...c.props.map(p => 'intro/props/' + p[0])].forEach(f => { new Image().src = `images/${f}.webp`; })); };
