@@ -97,7 +97,7 @@ window.Cover = (() => {
     n.label.style.opacity = 1 - span(n.at, .05, .4); n.rect = { x, y: y + b.top, w, h };
     if (n.at > .8) { header.classList.add('is-cover'); header.style.setProperty('--cover-ink', n.s.c.ink); }
   }
-  async function onward(n, ms) { const h = hold(); try { await go(n.key, n.rect, n.href, ms); h.y = 0; scrollTo({ top: 0, behavior: 'instant' }); } finally { h.free(); } }
+  async function onward(n, ms) { const h = hold(1); try { await go(n.key, n.rect, n.href, ms); h.y = 0; scrollTo({ top: 0, behavior: 'instant' }); } finally { h.free(); } }
   let by = '';                                      // 마지막으로 스크롤한 방법. 휠이나 손가락으로 끝까지 내렸을 때만 저절로 넘어간다
   for (const t of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(t, e => { if (t !== 'pointerdown' || e.pointerType === 'mouse') by = t; }, { passive: true });
   const now = () => covers.find(c => !c.art.hidden);
@@ -176,16 +176,23 @@ window.Cover = (() => {
     fly.remove();
   }
   /* ---------- 화면을 바꾸는 동안 남은 스크롤 관성이 새 화면을 밀지 않게 잡아 둔다 ---------- */
+  // way: 관성의 방향(-1 위, 1 아래). 다 바뀐 뒤에는 그 방향의 관성만 잠깐 막고, 반대로 굴리거나 새로 굴리거나 손가락을 대면 곧바로 놓는다
   let busy = false;
-  function hold() {
-    const h = { y: null, at: performance.now() }, stop = e => { h.at = performance.now(); if (e.cancelable) e.preventDefault(); }, pin = () => { if (h.y !== null && Math.abs(scrollY - h.y) > 1) scrollTo({ top: h.y, behavior: 'instant' }); };
-    busy = true; for (const t of ['wheel', 'touchmove']) addEventListener(t, stop, { passive: false }); addEventListener('scroll', pin);
+  function hold(way) {
+    const h = { y: null }; let done = false, at = performance.now(), size = 0; const rest = way < 0 ? 140 : 340;      // rest: 이만큼 쉬었다가 굴리면 새로 굴린 것. 다음 작업으로 넘어갈 때는 계속 내리던 중이라 길게 잡는다
+    const drop = () => { for (const t of ['wheel', 'touchmove']) removeEventListener(t, stop); removeEventListener('scroll', pin); removeEventListener('touchstart', touch); busy = false; };
+    const stop = e => {
+      const t = performance.now(), d = Math.abs(e.deltaY || 0), fresh = t - at > rest || way < 0 && d >= 12 && d > size * 1.3;
+      if (done && e.type === 'wheel' && (e.deltaY * way < 0 || fresh)) return drop();
+      at = t; size = d; if (e.cancelable) e.preventDefault();
+    };
+    const touch = () => { if (done) drop(); };
+    const pin = () => { if (h.y !== null && Math.abs(scrollY - h.y) > 1) scrollTo({ top: h.y, behavior: 'instant' }); };
+    busy = true; for (const t of ['wheel', 'touchmove']) addEventListener(t, stop, { passive: false });
+    addEventListener('scroll', pin); addEventListener('touchstart', touch, { passive: true });
     h.free = () => {
-      const t0 = performance.now();
-      (function wait() {
-        const t = performance.now(); if ((t - h.at < 260 || t - t0 < 300) && t - t0 < 1500) return setTimeout(wait, 40);
-        for (const k of ['wheel', 'touchmove']) removeEventListener(k, stop); removeEventListener('scroll', pin); busy = false;
-      })();
+      const t0 = performance.now(); done = true;
+      (function wait() { if (!busy) return; const t = performance.now(); if (t - at < rest && t - t0 < (way < 0 ? 700 : 1300)) return setTimeout(wait, 40); drop(); })();
     };
     return h;
   }
@@ -195,7 +202,7 @@ window.Cover = (() => {
   const place0 = () => { const c = now(); return c ? { key: c.key, y: 0 } : visit; };
   async function back(v) {
     if (busy || !v || !api.cards) return;
-    const h = hold(), flying = fits(), fly = div('cv-fly'), s = flying && scene(v.key), W = document.documentElement.clientWidth;
+    const h = hold(-1), flying = fits(), fly = div('cv-fly'), s = flying && scene(v.key), W = document.documentElement.clientWidth;
     try {
       let a = { left: 0, top: 0, width: W, height: 0 }, H = 0;
       const put = (b, k, sway) => { const n = [mix(a.left, b.left, k), mix(a.top, b.top, k), mix(a.width, b.width, k), mix(a.height, b.height, k)]; fly.style.clipPath = `inset(${n[1]}px ${W - n[0] - n[2]}px ${H - n[1] - n[3]}px ${n[0]}px)`; place(s, ...n, 0, null, sway); };
