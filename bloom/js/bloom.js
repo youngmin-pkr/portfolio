@@ -185,7 +185,7 @@ void main(){
     // place = { x, y, size, open, form }: 가운데, 판 한 변, 움직이는 정도, 감싼 공(0) → 피어남(.5) → 다듬어진 공(1). words: 첫 구절과 나머지가 남은 정도(0~1)와 둘을 가르는 높이
     draw(place, words = [0, 0, 0], now = 0, dt = 0) {
       if (gl.isContextLost()) { api.words = false; return; }
-      ball = place; const { x, y, size, open, form = 0 } = place, R = size * RADIUS; clock += dt * open;
+      ball = place; const { x, y, size, open, form = 0, pace = 1 } = place, R = size * RADIUS; clock += dt * open * pace;
       for (let i = 0; i < 2; i++) {
         lean[i] = near(lean[i], from ? Math.max(-1, Math.min(1, (from[i] - [x, y][i]) / R)) * .22 : 0, 2, dt);
       }

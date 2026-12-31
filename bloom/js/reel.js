@@ -156,29 +156,28 @@ void main(){
   /* ---------- 소개로 넘어가기: 큰 글자의 뜻 그대로 간다. 화면은 멈춰 있고
      1) 피우고: 막이 활짝 피어나고, 그사이 글자가 위에서부터 꽃가루처럼 흩어진다. 다 피었을 때는 글자가 없다
      2) 다듬고: 꽃이 둥글게 다듬어지며 #about 옆으로 내려간다 ---------- */
-  const about = document.getElementById('about'), hello = about.querySelector('.intro'), header = document.querySelector('.site-header');
-  const LEAVE = 2.1, MEET = 1.6;                     // 넘어가는 길이, 본문이 화면 아래에서 들어오기 시작하는 때 (화면 높이 대비)
+  const about = document.getElementById('about'), seat = about.querySelector('.profile__bloom'), header = document.querySelector('.site-header');
+  const LEAVE = 2.1, MEET = 1.6, CALM = .14;          // CALM: 소개 옆에 자리 잡은 뒤의 빠르기. LEAVE, MEET: 넘어가는 길이, 본문이 화면 아래에서 들어오기 시작하는 때 (화면 높이 대비)
   let say = [1, 1], low = 0, begin = 0;              // say: 첫 구절과 나머지가 남은 정도, low: 넘어간 정도(0~1), begin: 큰 글자가 다 펼쳐진 스크롤 위치
   const rise = () => parseFloat(getComputedStyle(about).scrollMarginTop);      // 메뉴로 왔을 때 #about이 멈추는 높이
-  // 꽃공이 머무는 자리. 넓은 화면은 이름 오른쪽(정보 여섯 칸 위), 좁은 화면은 이름 위
+  // 꽃공이 머무는 자리: 소개의 이름 바로 위
   function rest() {
-    if (narrow.matches) { const top = 72, room = H - hello.offsetHeight + hello.firstElementChild.offsetTop - hello.offsetTop, h = Math.max(H * .3, room - top), d = Math.min(W * .84, h); return { x: W / 2, y: top + h / 2, size: d / Bloom.SIZE }; }
-    const inner = Math.min(W, about.offsetWidth) - parseFloat(getComputedStyle(about).paddingLeft) * 2, h = hello.offsetHeight, d = Math.min(h, inner * .5);
-    return { x: (W + inner) / 2 - d * .5, y: rise() + h / 2, size: d * .94 / Bloom.SIZE };
+    const a = about.getBoundingClientRect(), p = seat.getBoundingClientRect(), d = Math.min(p.width, p.height);      // d: 꽃공의 지름. 위 끝은 오른쪽 카드의 위 끝에 맞춘다
+    return { x: p.left + d / 2 - me.getBoundingClientRect().left, y: rise() + p.top - a.top + d * .52, size: d * .95 / Bloom.SIZE };
   }
   function goDown(dt) {
     const to = settled ? clamp((scrollY - begin - H * .06) / (H * LEAVE)) : 0; low = dt ? low + (to - low) * (1 - Math.exp(-dt * 9)) : to; if (Math.abs(to - low) < .0005) low = to;
     const met = clamp((scrollY - begin - H * MEET) / (H * .2));                                                     // 한 번에 건너뛰어도 소개 글이 들어오면 큰 글자는 남지 않는다
     say = [[.02, .18], [.12, .20]].map(([at, long]) => 1 - smooth(clamp(Math.max((low - at) / long, met))));
     words.forEach((el, i) => { el.style.opacity = say[i < 2 ? 0 : 1]; });
-    if (low === 0 && !met) { ball.form = 0; return; }
+    if (low === 0 && !met) { ball.form = 0; ball.pace = 1; return; }
     meFoot.style.opacity = 1 - smooth(clamp(low / .15));
     const a = spot(W, H), b = rest(), k = smooth(clamp((low - .56) / .40)), dip = Math.sin(k * Math.PI) * H * .08;      // 다 핀 다음, 다듬어지면서 아래로 가라앉았다가 자리로 간다
-    Object.assign(ball, { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k) + dip, size: mix(a.size, b.size, k), form: clamp((low - .04) / .92) });
+    Object.assign(ball, { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k) + dip, size: mix(a.size, b.size, k), form: clamp((low - .04) / .92), pace: mix(1, CALM, k) });
   }
   // 인트로의 끝과 본문의 소개가 겹치는 길이: 소개가 제자리에 올 때까지 꽃공이 화면에 머물다가 이름과 함께 올라간다
   function overlap() {
-    const main = document.querySelector('main'), tail = narrow.matches ? hello.getBoundingClientRect().bottom - main.getBoundingClientRect().top + header.offsetHeight : H + header.offsetHeight + about.getBoundingClientRect().top - main.getBoundingClientRect().top - rise();
+    const main = document.querySelector('main'), tail = H + header.offsetHeight + about.getBoundingClientRect().top - main.getBoundingClientRect().top - rise();
     reel.style.marginBottom = -tail + 'px'; return tail + H * (1 + MEET);
   }
   function swapNav() {
@@ -189,13 +188,13 @@ void main(){
   /* ---------- 상태 ---------- */
   let live = false, flat = false, W = 0, H = 0, cw = 0, ch = 0, step = 0, travel = 0, zoom = 0;
   let pos = 0, pow = 0, idx = -1, shown = -1, hover = -1, raf = 0, prev = 0, seen = true;
-  let t0 = 0, loadAt = 0, loaded = false, phase = 'load', click = null, returnTo = null;   // phase: load → fly → rest
+  let t0 = 0, loadAt = 0, loaded = false, phase = 'load', click = null, returnTo = null, from = -1;   // phase: load → fly → rest
 
   function layout() {
     const wasLive = live;
     flat = still.matches || (!narrow.matches && gl === false);
     live = !flat && !narrow.matches;
-    reel.classList.toggle('is-on', !flat); reel.classList.toggle('is-live', live);
+    reel.classList.toggle('is-on', !flat); about.classList.toggle('is-flat', flat); reel.classList.toggle('is-live', live);
     if (!live) { reel.style.height = ''; items.forEach(el => el.removeAttribute('style')); reel.classList.remove('is-zoom', 'is-loading', 'is-wait'); }
     if (live || flat) meBox.style.height = '';
     if (flat) { [me, art, meFoot, ...words].forEach(b => b.removeAttribute('style')); reel.style.marginBottom = ''; reel.classList.remove('is-full'); settled = false; low = 0; say = [1, 1]; swapNav(); W = me.clientWidth; H = me.offsetHeight; if (W) { fitBloom(W, H); Object.assign(ball, spot(W, H), { open: 1, form: 0 }); drawBloom(0, 0); } return; }
@@ -390,7 +389,7 @@ void main(){
       e.preventDefault();
       if (dragged || click || (live && phase !== 'rest')) return;
       const b = el.getBoundingClientRect(), href = el.firstElementChild.getAttribute('href');
-      hover = -1; click = { i, t: performance.now() }; returnTo = scrollY; play();
+      hover = -1; click = { i, t: performance.now() }; returnTo = scrollY; from = i; play();
       Cover.go(el.dataset.cover, { x: b.left, y: b.top, w: b.width, h: b.height }, href).finally(() => { click = null; play(); });
     });
   });
@@ -412,6 +411,12 @@ void main(){
   document.addEventListener('visibilitychange', play);
   // 카드로 들어갔다가 뒤로 오면 보던 카드로 돌아온다
   addEventListener('hashchange', () => { if (!location.hash && returnTo !== null) { const y = returnTo; requestAnimationFrame(() => { jump(y); pos = goal(); play(); }); } });
+  // 케이스 스터디에서 위로 올려 돌아올 때: 보던 자리로, 다른 길로 들어왔으면 그 작업 카드가 보이는 자리로 간다
+  Cover.cards = { open(key) {
+    const i = items.findIndex(el => el.dataset.cover === key), b = items[i].getBoundingClientRect();
+    jump(from === i && returnTo !== null ? returnTo : live ? reel.offsetTop + Math.max(0, i - START) * step * RATE : scrollY + b.top - (innerHeight - b.height) / 2);
+    if (live) { pos = goal(); if (loaded) phase = 'rest'; } seen = true; play(); return items[i];
+  } };
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) play(); }).observe(reel);
   const sizes = new ResizeObserver(layout); sizes.observe(stage); sizes.observe(about);
   still.addEventListener('change', layout); narrow.addEventListener('change', () => { layout(); prepare(); });
