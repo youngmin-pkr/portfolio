@@ -188,7 +188,7 @@ void main(){
   /* ---------- 상태 ---------- */
   let live = false, flat = false, W = 0, H = 0, cw = 0, ch = 0, step = 0, travel = 0, zoom = 0;
   let pos = 0, pow = 0, idx = -1, shown = -1, hover = -1, raf = 0, prev = 0, seen = true;
-  let t0 = 0, loadAt = 0, loaded = false, phase = 'load', click = null, returnTo = null;   // phase: load → fly → rest
+  let t0 = 0, loadAt = 0, loaded = false, phase = 'load', click = null, returnTo = null, from = -1;   // phase: load → fly → rest
 
   function layout() {
     const wasLive = live;
@@ -389,7 +389,7 @@ void main(){
       e.preventDefault();
       if (dragged || click || (live && phase !== 'rest')) return;
       const b = el.getBoundingClientRect(), href = el.firstElementChild.getAttribute('href');
-      hover = -1; click = { i, t: performance.now() }; returnTo = scrollY; play();
+      hover = -1; click = { i, t: performance.now() }; returnTo = scrollY; from = i; play();
       Cover.go(el.dataset.cover, { x: b.left, y: b.top, w: b.width, h: b.height }, href).finally(() => { click = null; play(); });
     });
   });
@@ -411,6 +411,12 @@ void main(){
   document.addEventListener('visibilitychange', play);
   // 카드로 들어갔다가 뒤로 오면 보던 카드로 돌아온다
   addEventListener('hashchange', () => { if (!location.hash && returnTo !== null) { const y = returnTo; requestAnimationFrame(() => { jump(y); pos = goal(); play(); }); } });
+  // 케이스 스터디에서 위로 올려 돌아올 때: 보던 자리로, 다른 길로 들어왔으면 그 작업 카드가 보이는 자리로 간다
+  Cover.cards = { open(key) {
+    const i = items.findIndex(el => el.dataset.cover === key), b = items[i].getBoundingClientRect();
+    jump(from === i && returnTo !== null ? returnTo : live ? reel.offsetTop + Math.max(0, i - START) * step * RATE : scrollY + b.top - (innerHeight - b.height) / 2);
+    if (live) { pos = goal(); if (loaded) phase = 'rest'; } seen = true; play(); return items[i];
+  } };
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) play(); }).observe(reel);
   const sizes = new ResizeObserver(layout); sizes.observe(stage); sizes.observe(about);
   still.addEventListener('change', layout); narrow.addEventListener('change', () => { layout(); prepare(); });

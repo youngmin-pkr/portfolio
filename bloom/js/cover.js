@@ -150,8 +150,45 @@ window.Cover = (() => {
     }
     fly.remove();
   }
+  /* ---------- 카드로 돌아가기: 케이스 스터디 맨 위에서 한 번 더 위로 올리면 표지가 보던 카드 자리로 줄어든다 ---------- */
+  let busy = false;
+  const hold = e => e.preventDefault();             // 돌아가는 동안 남은 스크롤 관성이 카드 줄을 밀지 않게 한다
+  async function back(c) {
+    if (busy || !api.cards) return;
+    busy = true; for (const t of ['wheel', 'touchmove']) addEventListener(t, hold, { passive: false });
+    const flying = fits(), fly = div('cv-fly'), s = flying && scene(c.key);
+    try {
+      if (flying) {
+        fly.append(s.el); document.body.append(fly); place(s, 0, 0, document.documentElement.clientWidth, fly.offsetHeight, 0, null, 0);
+        await Promise.race([Promise.all([...s.el.querySelectorAll('img')].map(im => im.decode().catch(() => {}))), new Promise(d => setTimeout(d, 400))]);
+      }
+      const turned = new Promise(d => addEventListener('hashchange', d, { once: true }));
+      location.hash = '#top'; await turned; await frames(2);
+      const el = api.cards.open(c.key); await frames(3);
+      if (flying) {
+        const b = el.getBoundingClientRect(), W = document.documentElement.clientWidth, H = fly.offsetHeight;
+        await tick(900, t => {
+          const k = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, v = [mix(0, b.left, k), mix(0, b.top, k), mix(W, b.width, k), mix(H, b.height, k)];
+          fly.style.clipPath = `inset(${v[1]}px ${W - v[0] - v[2]}px ${H - v[1] - v[3]}px ${v[0]}px)`; place(s, ...v, 0, null, Math.sin(k * Math.PI)); fly.style.opacity = 1 - span(t, .86, 1);
+        });
+      }
+      el.querySelector('a').focus({ preventScroll: true });
+    } finally { fly.remove(); setTimeout(() => { busy = false; for (const t of ['wheel', 'touchmove']) removeEventListener(t, hold); }, 250); }
+  }
+  // 맨 위에서 새로 시작한 동작만 센다. 읽다가 빠르게 올라온 스크롤로는 돌아가지 않는다
+  let pull = 0, last = 0, fromTop = false, startY = null;
+  addEventListener('wheel', e => {
+    const c = now(), t = performance.now(); if (!c || busy || e.ctrlKey) return;
+    if (t - last > 180 || e.deltaY > 0) { fromTop = scrollY <= 0; pull = 0; } last = t;
+    if (fromTop && scrollY <= 0 && e.deltaY < 0) { pull -= e.deltaY * (e.deltaMode ? 30 : 1); if (pull > 60) back(c); }
+  }, { passive: true });
+  addEventListener('touchstart', e => { startY = now() && !busy && scrollY <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+  addEventListener('touchmove', e => { if (startY === null) return; if (e.touches.length > 1 || scrollY > 0) startY = null; else if (e.touches[0].clientY - startY > 80) { startY = null; back(now()); } }, { passive: true });
+  addEventListener('keydown', e => { if (['ArrowUp', 'PageUp'].includes(e.key) && !e.repeat && !e.altKey && !e.metaKey && !e.ctrlKey && now() && scrollY <= 0) back(now()); });
+
   // 누르기 전에 장면에 쓰는 이미지를 미리 받아 둔다
   const warm = () => { if (!still.matches) Object.values(SCENES).forEach(c => [c.img, ...c.props.map(p => 'intro/props/' + p[0])].forEach(f => { new Image().src = `images/${f}.webp`; })); };
   addEventListener('load', () => setTimeout(warm, 2500));
-  return { scene, place, go, refresh, keys: Object.keys(SCENES) };
+  const api = { scene, place, go, refresh, keys: Object.keys(SCENES), cards: null };      // cards: 카드 줄을 여는 방법 (reel.js가 넣는다)
+  return api;
 })();

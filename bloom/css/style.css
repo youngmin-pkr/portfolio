@@ -166,6 +166,8 @@ main { position: relative; z-index: 1; }
 .btn--dark { background: var(--ink); color: var(--bg); }
 .btn--line { border: 1px solid var(--ink); font-weight: 500; }
 
+html:has(.case:not([hidden])) { overscroll-behavior-y: contain; }      /* 맨 위에서 당기면 새로고침 대신 카드로 돌아간다 (js/cover.js) */
+
 /* ===== 섹션 공통 ===== */
 .section { padding-block: 0 104px; display: flex; flex-direction: column; gap: 32px; scroll-margin-top: 96px; }
 .section__title { margin: -18px 0 0; font-size: clamp(28px, 3vw, 36px); letter-spacing: -.03em; }
